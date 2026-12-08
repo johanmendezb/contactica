@@ -15,7 +15,11 @@
     "db:migrate": "docker compose run --rm flyway",
     "cms:apply": "node apps/cms/scripts/apply-schema.mjs && node apps/cms/scripts/bootstrap.mjs",
     "cms:snapshot": "node apps/cms/scripts/snapshot.mjs",
-    "cms:seed": "node apps/cms/scripts/seed.mjs"
+    "cms:seed": "node apps/cms/scripts/seed.mjs",
+    "dev:web": "pnpm --filter @contactica/web dev",
+    "e2e": "pnpm --filter @contactica/web e2e",
+    "redirects:check": "node scripts/check-redirect-map.mjs",
+    "delivery:package": "node scripts/delivery-package.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

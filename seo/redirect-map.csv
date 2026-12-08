@@ -1,10 +1,10 @@
 legacy_path,target_path,status,site
-/?p=123,/blog/como-elegir-seguro-de-auto,301,main
+/?p=123,/blog/como-elegir-seguro-auto,301,main
 /?page_id=45,/contacto,301,main
 /seguros-de-auto/,/productos/seguro-auto,301,main
 /seguros-de-vida/,/productos/seguro-vida,301,main
 /seguros-de-hogar/,/productos/seguro-hogar,301,main
-/blog/2023/05/como-elegir-seguro-de-auto/,/blog/como-elegir-seguro-de-auto,301,main
+/blog/2023/05/como-elegir-seguro-de-auto/,/blog/como-elegir-seguro-auto,301,main
 /blog/2024/02/que-cubre-un-seguro-de-hogar/,/blog/que-cubre-un-seguro-de-hogar,301,main
 /category/noticias/,/blog,301,main
 /contactenos/,/contacto,301,main

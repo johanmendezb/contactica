@@ -11,7 +11,7 @@ kubectl kustomize infra/k8s/overlays/production > /tmp/prod.yaml
 docker run --rm -v /tmp:/w ghcr.io/yannh/kubeconform -strict -ignore-missing-schemas -summary /w/prod.yaml
 ```
 
-Image references use placeholder names (`contactica-web-blue`, `contactica-web-green`, `contactica-cms`, `contactica-lead-worker`) that kustomize `images:` pins to `registry/name@sha256:...`. `scripts/delivery-package.mjs` writes the real digests; tags are never used. Placeholders to fill per environment are marked `TODO` (client IDs, tenant, Key Vault name, CIDRs, GatewayClass, hostnames).
+Image references use placeholder **slot names** (`contactica-web-blue`, `contactica-web-green`, `contactica-cms`, `contactica-lead-worker`) that kustomize `images:` pins to `registry/<repository>@sha256:...`. The two web slots are not two repositories: both resolve to the same repository (`<registry>/web`) and differ only by digest (blue holds the previous release digest, green the new one), which is the only way kustomize can pin two digests of one repository in one overlay. `scripts/delivery-package.mjs` writes the real digests; tags are never used. The release id `NEXT_DEPLOYMENT_ID` is baked into the web image at build time (Dockerfile `ARG` and `ENV`), so a new digest brings a new id and the shared Redis cache of blue and green never mixes; it is deliberately not set per Deployment here. The web container writes its ISR cache to `/app/apps/web/.next/cache` (an `emptyDir`, because the root filesystem is read-only). Placeholders to fill per environment are marked `TODO` (client IDs, tenant, Key Vault name, CIDRs, GatewayClass, hostnames).
 
 ## Blue/green switch
 

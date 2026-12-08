@@ -1,0 +1,22 @@
+{
+  "name": "@contactica/lead-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.build.json && node --env-file=../../.env dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@contactica/lead-contract": "workspace:*",
+    "@contactica/mock-crm": "workspace:*",
+    "@types/pg": "^8.11.10"
+  }
+}

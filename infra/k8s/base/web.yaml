@@ -38,7 +38,7 @@ spec:
             matchLabels: {app.kubernetes.io/name: web, contactica/color: blue}
       containers:
         - name: web
-          image: contactica-web-blue # replaced by digest in overlays: name@sha256:...
+          image: contactica-web-blue # slot name, not a repository: overlays pin it to <registry>/web@sha256:... (same repository for both colors)
           imagePullPolicy: IfNotPresent
           ports: [{name: http, containerPort: 3000}]
           envFrom:
@@ -47,7 +47,6 @@ spec:
           env:
             - {name: PORT, value: "3000"}
             - {name: HOSTNAME, value: "0.0.0.0"}
-            - {name: NEXT_DEPLOYMENT_ID, value: blue} # overlays/release set the real build id
           startupProbe:
             httpGet: {path: /api/health, port: http}
             periodSeconds: 3
@@ -74,7 +73,7 @@ spec:
             capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
-            - {name: next-cache, mountPath: /app/.next/cache}
+            - {name: next-cache, mountPath: /app/apps/web/.next/cache}
             - {name: secrets, mountPath: /mnt/secrets, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
@@ -135,7 +134,7 @@ spec:
             matchLabels: {app.kubernetes.io/name: web, contactica/color: green}
       containers:
         - name: web
-          image: contactica-web-green # replaced by digest in overlays: name@sha256:...
+          image: contactica-web-green # slot name, not a repository: overlays pin it to <registry>/web@sha256:... (same repository for both colors)
           imagePullPolicy: IfNotPresent
           ports: [{name: http, containerPort: 3000}]
           envFrom:
@@ -144,7 +143,6 @@ spec:
           env:
             - {name: PORT, value: "3000"}
             - {name: HOSTNAME, value: "0.0.0.0"}
-            - {name: NEXT_DEPLOYMENT_ID, value: green} # overlays/release set the real build id
           startupProbe:
             httpGet: {path: /api/health, port: http}
             periodSeconds: 3
@@ -171,7 +169,7 @@ spec:
             capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
-            - {name: next-cache, mountPath: /app/.next/cache}
+            - {name: next-cache, mountPath: /app/apps/web/.next/cache}
             - {name: secrets, mountPath: /mnt/secrets, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}

@@ -1,0 +1,39 @@
+{
+  "name": "@contactica/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env node_modules/next/dist/bin/next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "pnpm build:local && playwright test",
+    "prebuild": "pnpm --filter @contactica/lead-contract build",
+    "pretypecheck": "pnpm --filter @contactica/lead-contract build",
+    "build:local": "pnpm prebuild && node --env-file=../../.env node_modules/next/dist/bin/next build",
+    "start:local": "node --env-file=../../.env node_modules/next/dist/bin/next start --port 3000",
+    "e2e:run": "playwright test"
+  },
+  "dependencies": {
+    "@contactica/lead-contract": "workspace:*",
+    "ioredis": "^5.4.2",
+    "next": "16.5.1",
+    "pg": "^8.13.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sanitize-html": "^2.14.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1",
+    "@types/node": "^20.17.0",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/sanitize-html": "^2.13.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

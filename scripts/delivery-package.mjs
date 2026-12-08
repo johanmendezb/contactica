@@ -67,6 +67,7 @@ mkdirSync(out, { recursive: true });
 
 // k8s: copy the Kustomize tree, pin digests in both overlays, render if kubectl is available
 copy(join(root, 'infra/k8s'), 'k8s');
+// Both web slots point at the SAME repository (<registry>/web); only the digest differs (previous release vs new).
 const imagesBlock = `
 images:
   - {name: contactica-web-blue, newName: ${registry}/web, digest: "${prevWebDigest}"}

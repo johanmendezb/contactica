@@ -8,14 +8,18 @@ test('test lead submission through the edge returns 202', async ({ request }) =>
   const payload = process.env.LEAD_PAYLOAD_JSON
     ? JSON.parse(process.env.LEAD_PAYLOAD_JSON)
     : {
-        formId: 'contact',
-        full_name: 'Edge Contract Test',
-        email: 'edge-contract@example.invalid',
-        phone: '+10000000000',
-        product_interest: 'seguro-auto',
-        consent: true,
-        consentVersion: 'v1',
-        website: '', // honeypot stays empty
+        // Envelope of POST /api/leads (packages/lead-contract LeadSubmissionInput).
+        siteId: process.env.SITE_ID ?? 'main',
+        formKey: 'contact',
+        formVersion: 1,
+        fields: {
+          full_name: 'Edge Contract Test',
+          email: 'edge-contract@example.invalid',
+          phone: '+10000000000',
+          product_interest: 'seguro-auto',
+        },
+        consent: { textVersion: 1, accepted: true },
+        honeypot: '', // stays empty
       };
   const res = await request.post('/api/leads', {
     data: payload,
