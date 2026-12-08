@@ -12,7 +12,7 @@ related: [STATE-start, STATE-backlog, STATE-delivery-plan]
 
 # STATUS
 
-**Phase: architecture and planning docs complete (2026-12-08)**
+**Phase: full scope built; rehearsal and owner review pending (2026-12-08)**
 
 Nothing is in production: this is a proposal. No application code exists yet.
 
@@ -38,14 +38,17 @@ Nothing is in production: this is a proposal. No application code exists yet.
 - Demo integration and hardening (2026-12-08): the three images build and run as uid 10001 (web 317 MB, lead-worker 195 MB, mock-crm 194 MB), compose profile `app` (web, lead-worker, mock-crm with healthchecks), root scripts `demo:up`, `demo:build`, `demo:down`, `demo`, `crm:dev`, `worker:dev`, `scripts/demo.sh` and [the demo runbook](../60-specs/demo-runbook.md); lead-worker readiness probe now `/readyz`; seed adds products `seguro-vida` and `seguro-hogar`, page `/nosotros`, article `que-cubre-un-seguro-de-hogar` and a placeholder PDF; worker integration tests delete their `site = 'test'` rows through the Flyway owner role (no DELETE for `lead_app` or `lead_worker`).
   Verified by: `docker compose --profile app down -v` then `pnpm demo:up` (all six containers healthy, about 80 s with cached images); edge-contract suite against `http://localhost:3000` served by the compose `web` container (22 of 22 passed); `bash scripts/demo.sh` end to end (9 to 10 s, all seven steps, exactly one CRM record per lead id, same `submissionId` on replay); `kubectl kustomize infra/k8s/overlays/staging` renders with `/readyz`; `pnpm -r typecheck`, `pnpm lint`, `pnpm -r test` (20 + 6 + 17 + 17 passed, `site = 'test'` rows gone afterwards), `node scripts/check-redirect-map.mjs` (11 rows OK), `pnpm e2e` (9 passed), `docs:check` and a grep for em dashes.
 
+- Code slice (commits 92ad30b, 9b74304, b2f0da6): Next.js 16.5.1 web, Directus 12.7 model (24/25 collections) with snapshot, bootstrap and seed, Flyway leads DB V1-V4, lead-worker with outbox, mock CRM. Verified by: typecheck, lint, unit tests (lead-contract 20, web 17, worker 17, mock-crm 6), web e2e 9/9, edge-contract 22/22 against the compose web container, `pnpm demo:up` from a clean `down -v`, `scripts/demo.sh` 7 steps in about 10 s.
+- Infra and CI: Kustomize base + overlays (kubeconform 50 valid, 0 invalid), Bicep skeleton (bicep build 0 errors), GitHub Actions ci/release/edge-contract (actionlint 0 findings), delivery package generator (SHA256SUMS verified).
+- Presentation (commit 65f8f20): 12-slide deck ES and EN as PPTX and PDF in presentation/dist/, speaker notes in PPTX, run of show. Verified by: visual review of rendered PDF pages, 12 notes slides per PPTX, traceability table in presentation/README.md (7 of 7 case asks).
+
 ## In progress
 
 - Nothing. Approval of the proposed ADRs is pending the review with the client team.
 
 ## Next, in priority order
 
-1. Hello-world code slice (apps/web page builder render and lead form, apps/cms snapshot, db/leads Flyway, lead-worker with mock CRM, docker-compose).
-2. CI workflows and the delivery package generator.
-3. Infra manifests (Kubernetes with Gateway API, Bicep skeleton).
-4. Deck in Spanish and English, speaker notes, demo script.
-5. Rehearsal.
+1. Owner review of the deck and the five key decisions; adjust wording.
+2. Rehearsal Thursday 2026-12-10: full 30 minutes with the live demo and the recorded fallback (docs/60-specs/demo-runbook.md).
+3. Optional polish: open the PPTX in Keynote/PowerPoint to check fidelity (only the PDF was visually reviewed); slide 4 arrow labels are tight.
+4. Optional: run ci.yml on GitHub once to show green checks in the repo.

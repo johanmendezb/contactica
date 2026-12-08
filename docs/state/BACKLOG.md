@@ -32,32 +32,32 @@ Documentation items B-01 to B-09 are `done` (2026-12-08). Everything else is `pl
 
 | Id | Item | Status |
 | --- | --- | --- |
-| B-10 | apps/web: Next.js page builder render, product page, article, lead form | planned |
-| B-11 | apps/cms: Directus with schema snapshot | planned |
-| B-12 | db/leads: Flyway migrations | planned |
-| B-13 | Lead worker with outbox and mock CRM | planned |
-| B-14 | docker-compose local stack | planned |
+| B-10 | apps/web: Next.js page builder render, product page, article, lead form | done |
+| B-11 | apps/cms: Directus with schema snapshot | done |
+| B-12 | db/leads: Flyway migrations | done |
+| B-13 | Lead worker with outbox and mock CRM | done |
+| B-14 | docker-compose local stack | done |
 
 ## CI/CD
 
 | Id | Item | Status |
 | --- | --- | --- |
-| B-15 | PR gates (lint, types, tests, docs:check, budgets) | planned |
-| B-16 | Build images once, record digests | planned |
-| B-17 | Delivery package assembly and publish | planned |
+| B-15 | PR gates (lint, types, tests, docs:check, budgets) | done |
+| B-16 | Build images once, record digests | done |
+| B-17 | Delivery package assembly and publish | done |
 
 ## Infra
 
 | Id | Item | Status |
 | --- | --- | --- |
-| B-18 | Kubernetes manifests via Helm or Kustomize | planned |
-| B-19 | Bicep module skeleton: Front Door/WAF, AKS, PostgreSQL, Key Vault, Monitor | planned |
+| B-18 | Kubernetes manifests via Helm or Kustomize | done |
+| B-19 | Bicep module skeleton: Front Door/WAF, AKS, PostgreSQL, Key Vault, Monitor | done |
 
 ## Presentation
 
 | Id | Item | Status |
 | --- | --- | --- |
-| B-20 | Deck in Spanish | planned |
-| B-21 | Deck in English | planned |
-| B-22 | Speaker notes | planned |
-| B-23 | Demo script | planned |
+| B-20 | Deck in Spanish | done |
+| B-21 | Deck in English | done |
+| B-22 | Speaker notes | done |
+| B-23 | Demo script | done |
