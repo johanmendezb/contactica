@@ -20,8 +20,10 @@ How the system fits together: context, target architecture, edge routing and coe
 
 ## Planned documents
 
-- system-context.md
-- target-architecture.md
-- edge-routing-and-coexistence.md
-- security.md
-- external-verification.md
+- [Availability and zero downtime](availability-and-zero-downtime.md)
+- [Edge routing and coexistence](edge-routing-and-coexistence.md)
+- [External Verification of Platform Facts (Directus, Next.js, Azure, Flyway, SEO)](external-verification.md)
+- [Rendering and caching](rendering-and-caching.md)
+- [Security architecture](security.md)
+- [System context](system-context.md)
+- [Target architecture](target-architecture.md)

@@ -6,7 +6,7 @@ status: current
 confidence: proposed
 sources: [AGENTS.md]
 verified_at: n/a
-updated: 2026-12-07
+updated: 2026-12-08
 related: [STATE-status, META-index, META-maintenance]
 ---
 
@@ -38,4 +38,8 @@ related: [STATE-status, META-index, META-maintenance]
 
 ## Lessons that cost time
 
-- (none yet: add the first one the first time something costs more than an hour)
+- Directus Core caps collections at 25; the content model uses 24, so the cap shapes every model change (add a collection only by removing or merging another). See [content model](../50-data/content-model.md).
+- Next.js on several pods keeps a cache per pod by default: it needs a shared Redis cache handler, a shared Server Actions encryption key and a deploymentId. See [rendering and caching](../40-architecture/rendering-and-caching.md).
+- Azure Front Door has no built-in configuration rollback: rollback is redeploying the previous IaC version, and WAF propagation takes up to about 20 minutes. See [edge change governance](../70-operations/edge-change-governance.md).
+- Keep Directus and Flyway in separate databases (content and leads): Directus owns its schema snapshot, Flyway owns the lead tables. See [ADR-0005](../90-decisions/ADR-0005-schema-ownership.md).
+- Mermaid sequence diagrams treat a semicolon as a statement separator: never use it inside message text.

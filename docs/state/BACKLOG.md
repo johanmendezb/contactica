@@ -6,27 +6,27 @@ status: current
 confidence: proposed
 sources: []
 verified_at: n/a
-updated: 2026-12-07
+updated: 2026-12-08
 related: [STATE-status, STATE-delivery-plan]
 ---
 
 # BACKLOG
 
-All items are `planned`.
+Documentation items B-01 to B-09 are `done` (2026-12-08). Everything else is `planned`.
 
 ## Documentation
 
 | Id | Item | Status |
 | --- | --- | --- |
-| B-01 | Product docs: case brief, analysis, goals and scope, stakeholders | planned |
-| B-02 | Domain docs: content domain, lead lifecycle, business rules | planned |
-| B-03 | Architecture docs: context, target, edge routing, security | planned |
-| B-04 | Data docs: Directus collections, ERD, schema ownership, lead database | planned |
-| B-05 | Operations docs: environments, release, delivery package, observability, runbooks | planned |
-| B-06 | Quality docs: testing, CI gates, budgets, SEO checks, Definition of Done | planned |
-| B-07 | Team and AI docs: ownership model, agent workflow, approval policy | planned |
-| B-08 | ADRs 0002 to 0011 | planned |
-| B-09 | Proposed quarter roadmap | planned |
+| B-01 | Product docs: case brief, analysis, goals and scope, stakeholders | done |
+| B-02 | Domain docs: content domain, lead lifecycle, business rules | done |
+| B-03 | Architecture docs: context, target, edge routing, security | done |
+| B-04 | Data docs: Directus collections, ERD, schema ownership, lead database | done |
+| B-05 | Operations docs: environments, release, delivery package, observability, runbooks | done |
+| B-06 | Quality docs: testing, CI gates, budgets, SEO checks, Definition of Done | done |
+| B-07 | Team and AI docs: ownership model, agent workflow, approval policy | done |
+| B-08 | ADRs 0002 to 0012 | done |
+| B-09 | Proposed quarter roadmap | done |
 
 ## Code slice
 

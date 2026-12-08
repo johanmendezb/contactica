@@ -20,6 +20,4 @@ Feature specs for the implemented slice (page builder render, product page, arti
 
 ## Planned documents
 
-- spec-page-builder-render.md
-- spec-lead-form.md
-- spec-lead-worker.md
+- Specs for the implemented slice are written together with the hello-world code slice (page builder render, lead form, lead worker). None exist yet.

@@ -20,6 +20,6 @@ The business concepts the platform models: pages, content types and the lead lif
 
 ## Planned documents
 
-- content-domain.md
-- lead-lifecycle.md
-- business-rules.md
+- [Business rules](business-rules.md)
+- [Content domain](content-domain.md)
+- [Lead lifecycle](lead-lifecycle.md)

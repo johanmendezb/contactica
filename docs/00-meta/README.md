@@ -20,4 +20,8 @@ Rules for how the documentation itself is written and maintained. If a rule appl
 
 ## Planned documents
 
-- conventions.md, frontmatter.md, maintenance.md, glossary.md, templates/ (all created)
+- [Documentation conventions](conventions.md)
+- [Frontmatter schema](frontmatter.md)
+- [Glossary](glossary.md)
+- [Documentation maintenance](maintenance.md)
+- [Templates](templates/): adr, postmortem, release-note, runbook, spec

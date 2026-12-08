@@ -20,8 +20,6 @@ How we know a change is safe: tests, CI gates, performance budgets, SEO checks a
 
 ## Planned documents
 
-- testing-strategy.md
-- ci-gates.md
-- performance-budgets.md
-- seo-checks.md
-- definition-of-done.md
+- [Definition of done](definition-of-done.md)
+- [Performance and SEO budgets](performance-and-seo-budgets.md)
+- [Testing strategy](testing-strategy.md)

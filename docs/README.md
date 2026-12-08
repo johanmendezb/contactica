@@ -45,27 +45,27 @@ pipeline that hands a versioned delivery package to the infrastructure provider 
 
 <!-- index:start -->
 
-Total documents: 30
+Total documents: 73
 
 | Folder | Docs |
 | --- | --- |
 | (root) | 1 |
 | [00-meta](00-meta/README.md) | 10 |
-| [10-product](10-product/README.md) | 3 |
-| [20-domain](20-domain/README.md) | 1 |
-| [30-team-and-ai](30-team-and-ai/README.md) | 1 |
-| [40-architecture](40-architecture/README.md) | 2 |
-| [50-data](50-data/README.md) | 1 |
+| [10-product](10-product/README.md) | 6 |
+| [20-domain](20-domain/README.md) | 4 |
+| [30-team-and-ai](30-team-and-ai/README.md) | 4 |
+| [40-architecture](40-architecture/README.md) | 8 |
+| [50-data](50-data/README.md) | 6 |
 | [60-specs](60-specs/README.md) | 1 |
-| [70-operations](70-operations/README.md) | 1 |
-| [80-quality](80-quality/README.md) | 1 |
-| [90-decisions](90-decisions/README.md) | 2 |
+| [70-operations](70-operations/README.md) | 10 |
+| [80-quality](80-quality/README.md) | 4 |
+| [90-decisions](90-decisions/README.md) | 13 |
 | [state](state/README.md) | 6 |
 
 | Status | Docs |
 | --- | --- |
 | current | 18 |
-| draft | 12 |
+| draft | 55 |
 
 | Id | Title | Status | Path |
 | --- | --- | --- | --- |
@@ -82,15 +82,58 @@ Total documents: 30
 | PROD-folder-product | Product: case and plan | draft | [10-product/README.md](10-product/README.md) |
 | PROD-case-analysis | Case Analysis (Review Iteration 1) | draft | [10-product/case-analysis.md](10-product/case-analysis.md) |
 | PROD-case-brief | Case Brief | current | [10-product/case-brief.md](10-product/case-brief.md) |
+| PROD-goals-scope | Goals and scope | draft | [10-product/goals-and-scope.md](10-product/goals-and-scope.md) |
+| PROD-quarter-roadmap | Quarter roadmap | draft | [10-product/quarter-roadmap.md](10-product/quarter-roadmap.md) |
+| PROD-stakeholders | Stakeholders | draft | [10-product/stakeholders.md](10-product/stakeholders.md) |
 | DOM-folder-domain | Domain: content and leads | draft | [20-domain/README.md](20-domain/README.md) |
+| DOM-business-rules | Business rules | draft | [20-domain/business-rules.md](20-domain/business-rules.md) |
+| DOM-content-domain | Content domain | draft | [20-domain/content-domain.md](20-domain/content-domain.md) |
+| DOM-lead-lifecycle | Lead lifecycle | draft | [20-domain/lead-lifecycle.md](20-domain/lead-lifecycle.md) |
 | TEAM-folder-team-and-ai | Team and AI | draft | [30-team-and-ai/README.md](30-team-and-ai/README.md) |
+| TEAM-ai-workflow | AI agent workflow | draft | [30-team-and-ai/ai-agent-workflow.md](30-team-and-ai/ai-agent-workflow.md) |
+| TEAM-human-approval | Human approval policy | draft | [30-team-and-ai/human-approval-policy.md](30-team-and-ai/human-approval-policy.md) |
+| TEAM-ownership | Team ownership model | draft | [30-team-and-ai/team-ownership.md](30-team-and-ai/team-ownership.md) |
 | ARCH-folder-architecture | Architecture | draft | [40-architecture/README.md](40-architecture/README.md) |
+| ARCH-availability | Availability and zero downtime | draft | [40-architecture/availability-and-zero-downtime.md](40-architecture/availability-and-zero-downtime.md) |
+| ARCH-edge-routing | Edge routing and coexistence | draft | [40-architecture/edge-routing-and-coexistence.md](40-architecture/edge-routing-and-coexistence.md) |
 | ARCH-external-verification | External Verification of Platform Facts (Directus, Next.js, Azure, Flyway, SEO) | current | [40-architecture/external-verification.md](40-architecture/external-verification.md) |
+| ARCH-rendering | Rendering and caching | draft | [40-architecture/rendering-and-caching.md](40-architecture/rendering-and-caching.md) |
+| ARCH-security | Security architecture | draft | [40-architecture/security.md](40-architecture/security.md) |
+| ARCH-system-context | System context | draft | [40-architecture/system-context.md](40-architecture/system-context.md) |
+| ARCH-target-architecture | Target architecture | draft | [40-architecture/target-architecture.md](40-architecture/target-architecture.md) |
 | DATA-folder-data | Data | draft | [50-data/README.md](50-data/README.md) |
+| DATA-content-migration | Content migration from WordPress | draft | [50-data/content-migration.md](50-data/content-migration.md) |
+| DATA-content-model | Content model (Directus collections) | draft | [50-data/content-model.md](50-data/content-model.md) |
+| DATA-erd | Entity relationship diagrams | draft | [50-data/erd.md](50-data/erd.md) |
+| DATA-leads-database | Leads database | draft | [50-data/leads-database.md](50-data/leads-database.md) |
+| DATA-schema-ownership | Schema ownership | draft | [50-data/schema-ownership.md](50-data/schema-ownership.md) |
 | SPEC-folder-specs | Specs | draft | [60-specs/README.md](60-specs/README.md) |
 | OPS-folder-operations | Operations | draft | [70-operations/README.md](70-operations/README.md) |
+| OPS-ci-cd | CI/CD pipeline | draft | [70-operations/ci-cd-pipeline.md](70-operations/ci-cd-pipeline.md) |
+| OPS-delivery-package | Delivery package | draft | [70-operations/delivery-package.md](70-operations/delivery-package.md) |
+| OPS-edge-change-governance | Edge change governance | draft | [70-operations/edge-change-governance.md](70-operations/edge-change-governance.md) |
+| OPS-environments | Environments | draft | [70-operations/environments.md](70-operations/environments.md) |
+| OPS-observability | Observability without server access | draft | [70-operations/observability.md](70-operations/observability.md) |
+| OPS-raci | Ownership and RACI | draft | [70-operations/ownership-raci.md](70-operations/ownership-raci.md) |
+| OPS-release-process | Release process | draft | [70-operations/release-process.md](70-operations/release-process.md) |
+| OPS-runbook-p0 | P0 incident runbook: edge change breaks the site | draft | [70-operations/runbooks/p0-incident-runbook.md](70-operations/runbooks/p0-incident-runbook.md) |
+| OPS-postmortem-example | Post-mortem example: provider edge change P0 (illustrative scenario) | draft | [70-operations/runbooks/postmortem-p0-example.md](70-operations/runbooks/postmortem-p0-example.md) |
 | QA-folder-quality | Quality | draft | [80-quality/README.md](80-quality/README.md) |
+| QA-dod | Definition of done | draft | [80-quality/definition-of-done.md](80-quality/definition-of-done.md) |
+| QA-budgets | Performance and SEO budgets | draft | [80-quality/performance-and-seo-budgets.md](80-quality/performance-and-seo-budgets.md) |
+| QA-testing-strategy | Testing strategy | draft | [80-quality/testing-strategy.md](80-quality/testing-strategy.md) |
 | ADR-0001-knowledge-architecture | ADR-0001: Knowledge architecture | current | [90-decisions/ADR-0001-knowledge-architecture.md](90-decisions/ADR-0001-knowledge-architecture.md) |
+| ADR-0002-headless-cms-directus | Headless CMS: Directus on PostgreSQL | draft | [90-decisions/ADR-0002-headless-cms-directus.md](90-decisions/ADR-0002-headless-cms-directus.md) |
+| ADR-0003-runtime-aks | Runtime: AKS with Gateway API ingress | draft | [90-decisions/ADR-0003-runtime-aks.md](90-decisions/ADR-0003-runtime-aks.md) |
+| ADR-0004-edge-coexistence-strangler-fig | Edge coexistence: strangler fig at Front Door | draft | [90-decisions/ADR-0004-edge-coexistence-strangler-fig.md](90-decisions/ADR-0004-edge-coexistence-strangler-fig.md) |
+| ADR-0005-schema-ownership | Schema ownership: Directus for content, Flyway for leads | draft | [90-decisions/ADR-0005-schema-ownership.md](90-decisions/ADR-0005-schema-ownership.md) |
+| ADR-0006-lead-capture-outbox | Lead capture with a transactional outbox | draft | [90-decisions/ADR-0006-lead-capture-outbox.md](90-decisions/ADR-0006-lead-capture-outbox.md) |
+| ADR-0007-rendering-strategy | Rendering strategy: static and ISR with tag revalidation | draft | [90-decisions/ADR-0007-rendering-strategy.md](90-decisions/ADR-0007-rendering-strategy.md) |
+| ADR-0008-ci-github-actions-delivery-package | ADR-0008: GitHub Actions validation and a provider-agnostic delivery package | draft | [90-decisions/ADR-0008-ci-github-actions-delivery-package.md](90-decisions/ADR-0008-ci-github-actions-delivery-package.md) |
+| ADR-0009-release-strategy-and-rollback | Release strategy and rollback | draft | [90-decisions/ADR-0009-release-strategy-and-rollback.md](90-decisions/ADR-0009-release-strategy-and-rollback.md) |
+| ADR-0010-third-party-scripts-and-consent | ADR-0010: Third-party scripts and consent | draft | [90-decisions/ADR-0010-third-party-scripts-and-consent.md](90-decisions/ADR-0010-third-party-scripts-and-consent.md) |
+| ADR-0011-ai-agents-human-approval | ADR-0011: AI agents with human approval and deterministic gates | draft | [90-decisions/ADR-0011-ai-agents-human-approval.md](90-decisions/ADR-0011-ai-agents-human-approval.md) |
+| ADR-0012-availability-layers | Availability layers and zero-downtime strategy | draft | [90-decisions/ADR-0012-availability-layers.md](90-decisions/ADR-0012-availability-layers.md) |
 | ADR-folder-decisions | Decisions (ADRs) | draft | [90-decisions/README.md](90-decisions/README.md) |
 | META-index | Documentation index | current | [README.md](README.md) |
 | STATE-backlog | BACKLOG | current | [state/BACKLOG.md](state/BACKLOG.md) |

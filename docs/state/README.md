@@ -20,4 +20,8 @@ The internal state layer: what is true now, what is next, and what a new chat ne
 
 ## Planned documents
 
-- START.md, STATUS.md, BACKLOG.md, DELIVERY-PLAN.md (created); OPEN-QUESTIONS.md (written by another agent)
+- [BACKLOG](BACKLOG.md)
+- [Delivery plan](DELIVERY-PLAN.md)
+- [Open Questions](OPEN-QUESTIONS.md)
+- [START: bootstrap for a new chat](START.md)
+- [STATUS](STATUS.md)

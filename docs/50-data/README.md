@@ -20,7 +20,8 @@ Data structures and who owns their schema: Directus collections, the lead databa
 
 ## Planned documents
 
-- directus-collections.md
-- erd.md
-- schema-ownership.md
-- lead-database.md
+- [Content migration from WordPress](content-migration.md)
+- [Content model (Directus collections)](content-model.md)
+- [Entity relationship diagrams](erd.md)
+- [Leads database](leads-database.md)
+- [Schema ownership](schema-ownership.md)

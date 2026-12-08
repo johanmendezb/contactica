@@ -20,20 +20,21 @@ Architecture decision records. One ADR per decision, immutable once current exce
 
 ## Planned documents
 
-- see the ADR index below
+- The ADRs are listed in the index below.
 
 ## ADR index
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [ADR-0001](ADR-0001-knowledge-architecture.md) | Knowledge architecture: docs tree, frontmatter, docs:check, state layer | current |
-| ADR-0002 | Headless CMS: Directus | planned |
-| ADR-0003 | Runtime: AKS (alternative: Azure Container Apps) | planned |
-| ADR-0004 | Edge coexistence with Azure Front Door path routing (strangler fig) | planned |
-| ADR-0005 | Schema ownership: Directus snapshot vs Flyway | planned |
-| ADR-0006 | Lead capture with transactional outbox | planned |
-| ADR-0007 | Rendering strategy per page type | planned |
-| ADR-0008 | CI in GitHub Actions with provider-agnostic delivery package | planned |
-| ADR-0009 | Release strategy and rollback | planned |
-| ADR-0010 | Third-party scripts and consent | planned |
-| ADR-0011 | AI agents with human approval | planned |
+| [ADR-0001](ADR-0001-knowledge-architecture.md) | Knowledge architecture | current |
+| [ADR-0002](ADR-0002-headless-cms-directus.md) | Headless CMS: Directus on PostgreSQL | proposed |
+| [ADR-0003](ADR-0003-runtime-aks.md) | Runtime: AKS with Gateway API ingress | proposed |
+| [ADR-0004](ADR-0004-edge-coexistence-strangler-fig.md) | Edge coexistence: strangler fig at Front Door | proposed |
+| [ADR-0005](ADR-0005-schema-ownership.md) | Schema ownership: Directus for content, Flyway for leads | proposed |
+| [ADR-0006](ADR-0006-lead-capture-outbox.md) | Lead capture with a transactional outbox | proposed |
+| [ADR-0007](ADR-0007-rendering-strategy.md) | Rendering strategy: static and ISR with tag revalidation | proposed |
+| [ADR-0008](ADR-0008-ci-github-actions-delivery-package.md) | GitHub Actions validation and a provider-agnostic delivery package | proposed |
+| [ADR-0009](ADR-0009-release-strategy-and-rollback.md) | Release strategy and rollback | proposed |
+| [ADR-0010](ADR-0010-third-party-scripts-and-consent.md) | Third-party scripts and consent | proposed |
+| [ADR-0011](ADR-0011-ai-agents-human-approval.md) | AI agents with human approval and deterministic gates | proposed |
+| [ADR-0012](ADR-0012-availability-layers.md) | Availability layers and zero-downtime strategy | proposed |

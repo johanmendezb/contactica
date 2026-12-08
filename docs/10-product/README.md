@@ -20,8 +20,8 @@ What the case is, what we understood from it, and what we propose. This folder i
 
 ## Planned documents
 
-- case-brief.md
-- case-analysis.md
-- goals-and-scope.md
-- stakeholders.md
-- quarter-roadmap.md
+- [Case Analysis (Review Iteration 1)](case-analysis.md)
+- [Case Brief](case-brief.md)
+- [Goals and scope](goals-and-scope.md)
+- [Quarter roadmap](quarter-roadmap.md)
+- [Stakeholders](stakeholders.md)
