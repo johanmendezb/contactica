@@ -19,7 +19,13 @@
     "dev:web": "pnpm --filter @contactica/web dev",
     "e2e": "pnpm --filter @contactica/web e2e",
     "redirects:check": "node scripts/check-redirect-map.mjs",
-    "delivery:package": "node scripts/delivery-package.mjs"
+    "delivery:package": "node scripts/delivery-package.mjs",
+    "demo:up": "docker compose up -d --wait postgres redis directus && docker compose run --rm flyway && pnpm cms:apply && pnpm cms:seed && pnpm demo:build && docker compose --profile app up -d --wait",
+    "demo:build": "COMPOSE_DOCKER_CLI_BUILD=0 DOCKER_BUILDKIT=0 docker compose --profile app build",
+    "demo:down": "docker compose --profile app down",
+    "crm:dev": "pnpm --filter @contactica/mock-crm dev",
+    "worker:dev": "pnpm --filter @contactica/lead-worker dev",
+    "demo": "bash scripts/demo.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

@@ -40,7 +40,8 @@ spec:
             periodSeconds: 3
             failureThreshold: 20
           readinessProbe:
-            httpGet: {path: /healthz, port: health}
+            httpGet: {path: /readyz, port: health} # SELECT 1 on the leads database
+            failureThreshold: 3
             periodSeconds: 10
           livenessProbe:
             httpGet: {path: /healthz, port: health}

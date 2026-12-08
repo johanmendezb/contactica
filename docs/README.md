@@ -45,7 +45,7 @@ pipeline that hands a versioned delivery package to the infrastructure provider 
 
 <!-- index:start -->
 
-Total documents: 73
+Total documents: 76
 
 | Folder | Docs |
 | --- | --- |
@@ -56,7 +56,7 @@ Total documents: 73
 | [30-team-and-ai](30-team-and-ai/README.md) | 4 |
 | [40-architecture](40-architecture/README.md) | 8 |
 | [50-data](50-data/README.md) | 6 |
-| [60-specs](60-specs/README.md) | 1 |
+| [60-specs](60-specs/README.md) | 4 |
 | [70-operations](70-operations/README.md) | 10 |
 | [80-quality](80-quality/README.md) | 4 |
 | [90-decisions](90-decisions/README.md) | 13 |
@@ -64,8 +64,8 @@ Total documents: 73
 
 | Status | Docs |
 | --- | --- |
-| current | 18 |
-| draft | 55 |
+| current | 19 |
+| draft | 57 |
 
 | Id | Title | Status | Path |
 | --- | --- | --- | --- |
@@ -108,6 +108,9 @@ Total documents: 73
 | DATA-leads-database | Leads database | draft | [50-data/leads-database.md](50-data/leads-database.md) |
 | DATA-schema-ownership | Schema ownership | draft | [50-data/schema-ownership.md](50-data/schema-ownership.md) |
 | SPEC-folder-specs | Specs | draft | [60-specs/README.md](60-specs/README.md) |
+| SPEC-lead-pipeline | Lead delivery pipeline: worker and mock CRM | draft | [60-specs/SPEC-lead-pipeline.md](60-specs/SPEC-lead-pipeline.md) |
+| SPEC-web-slice | Web slice: Next.js app on Directus and the leads database | draft | [60-specs/SPEC-web-slice.md](60-specs/SPEC-web-slice.md) |
+| SPEC-demo-runbook | Demo runbook: one command, seven steps | current | [60-specs/demo-runbook.md](60-specs/demo-runbook.md) |
 | OPS-folder-operations | Operations | draft | [70-operations/README.md](70-operations/README.md) |
 | OPS-ci-cd | CI/CD pipeline | draft | [70-operations/ci-cd-pipeline.md](70-operations/ci-cd-pipeline.md) |
 | OPS-delivery-package | Delivery package | draft | [70-operations/delivery-package.md](70-operations/delivery-package.md) |

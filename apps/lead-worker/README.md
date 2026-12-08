@@ -65,5 +65,5 @@ pnpm --filter @contactica/lead-worker --filter @contactica/mock-crm typecheck te
 ```
 
 The integration tests need the running leads database (connection strings are read from `.env`). They insert rows with
-`site = 'test'` through the `lead_app` role and restrict each tick to their own ids, so real leads are never touched.
+`site = 'test'` through the `lead_app` role and restrict each tick to their own ids, so real leads are never touched. A global setup deletes those rows before and after the run using the Flyway (owner) role from `.env`.
 Docker images: `docker build -f apps/lead-worker/Dockerfile -t contactica-lead-worker .` (same for `apps/mock-crm`), from the repo root.

@@ -35,6 +35,26 @@ const seoArticle = await ensure('seo_metadata', eq({ title: 'Cómo elegir tu seg
   description: 'Cinco criterios para comparar coberturas, deducibles y exclusiones.',
   robots: 'index_follow', json_ld_type: 'Article',
 });
+const seoVida = await ensure('seo_metadata', eq({ title: 'Seguro de Vida | Respaldo para tu familia' }), {
+  title: 'Seguro de Vida | Respaldo para tu familia',
+  description: 'Define capital asegurado y beneficiarios con coberturas por invalidez y enfermedades graves.',
+  robots: 'index_follow', json_ld_type: 'FinancialProduct',
+});
+const seoHogar = await ensure('seo_metadata', eq({ title: 'Seguro de Hogar | Protege tu vivienda' }), {
+  title: 'Seguro de Hogar | Protege tu vivienda',
+  description: 'Cobertura contra incendio, robo y daños por agua con asistencia domiciliaria.',
+  robots: 'index_follow', json_ld_type: 'FinancialProduct',
+});
+const seoHogarArticle = await ensure('seo_metadata', eq({ title: 'Qué cubre un seguro de hogar' }), {
+  title: 'Qué cubre un seguro de hogar',
+  description: 'Coberturas habituales, exclusiones y cómo definir el valor asegurado de tu vivienda.',
+  robots: 'index_follow', json_ld_type: 'Article',
+});
+const seoNosotros = await ensure('seo_metadata', eq({ title: 'Nosotros | Quiénes somos' }), {
+  title: 'Nosotros | Quiénes somos',
+  description: 'Conoce a nuestro equipo y cómo acompañamos a las familias en la elección de su seguro.',
+  robots: 'index_follow', json_ld_type: 'WebPage',
+});
 await ensure('site_settings', eq({ site: site.id }), {
   site: site.id, brand_name: 'Marca Ejemplo', default_seo: seoHome.id,
   contact_fallback: { phone: '+57 601 000 0000', whatsapp: '+57 300 000 0000' },
@@ -84,15 +104,35 @@ for (const fd of fieldDefs) await ensure('form_fields', eq({ form: form.id, name
 
 // ---- products --------------------------------------------------------------------------------
 const category = await ensure('product_categories', eq({ slug: 'seguros' }), { name: 'Seguros', slug: 'seguros', sort: 1, site: site.id });
-const product = await ensure('financial_products', eq({ slug: 'seguro-auto', site: site.id }), {
-  site: site.id, slug: 'seguro-auto', locale: 'es', status: 'published', name: 'Seguro de Auto', category: category.id,
-  summary: 'Cobertura integral para tu vehículo: daños propios, robo, responsabilidad civil y asistencia en carretera.',
-  body: '<h2>Tu auto protegido en todo momento</h2><p>Elige entre cobertura básica y cobertura completa, con asistencia en carretera las 24 horas y red de talleres aliados.</p><ul><li>Daños propios y a terceros</li><li>Pérdida por robo</li><li>Asistencia en carretera</li></ul>',
-  eligibility: '<p>Vehículos de hasta 15 años de antigüedad, matriculados y con revisión técnica al dia.</p>',
-  effective_from: '2026-01-01', seo: seoProduct.id, primary_form: form.id,
-});
-if (!(await findOne(d, 'financial_products_disclaimers', eq({ financial_products_id: product.id, disclaimers_id: disclaimer.id })))) {
-  await d.post('/items/financial_products_disclaimers', { financial_products_id: product.id, disclaimers_id: disclaimer.id, sort: 1 });
+const productDefs = [
+  {
+    slug: 'seguro-auto', name: 'Seguro de Auto', seo: seoProduct,
+    summary: 'Cobertura integral para tu vehículo: daños propios, robo, responsabilidad civil y asistencia en carretera.',
+    body: '<h2>Tu auto protegido en todo momento</h2><p>Elige entre cobertura básica y cobertura completa, con asistencia en carretera las 24 horas y red de talleres aliados.</p><ul><li>Daños propios y a terceros</li><li>Pérdida por robo</li><li>Asistencia en carretera</li></ul>',
+    eligibility: '<p>Vehículos de hasta 15 años de antigüedad, matriculados y con revisión técnica al dia.</p>',
+  },
+  {
+    slug: 'seguro-vida', name: 'Seguro de Vida', seo: seoVida,
+    summary: 'Respaldo económico para tu familia ante fallecimiento o invalidez, con coberturas adicionales opcionales.',
+    body: '<h2>Tranquilidad para quienes más quieres</h2><p>Define el capital asegurado y los beneficiarios, y agrega coberturas por enfermedades graves o invalidez.</p><ul><li>Capital asegurado a tu medida</li><li>Cobertura por invalidez</li><li>Beneficiarios designados</li></ul>',
+    eligibility: '<p>Personas de 18 a 65 años, sujeto a declaración de salud.</p>',
+  },
+  {
+    slug: 'seguro-hogar', name: 'Seguro de Hogar', seo: seoHogar,
+    summary: 'Protege tu vivienda y su contenido frente a incendio, robo, daños por agua y responsabilidad civil.',
+    body: '<h2>Tu casa, protegida</h2><p>Cubre la estructura y los bienes del hogar, con asistencia domiciliaria para urgencias de plomería, electricidad y cerrajería.</p><ul><li>Incendio y daños por agua</li><li>Robo de contenido</li><li>Asistencia domiciliaria</li></ul>',
+    eligibility: '<p>Viviendas urbanas habitadas, propias o arrendadas.</p>',
+  },
+];
+for (const def of productDefs) {
+  const created = await ensure('financial_products', eq({ slug: def.slug, site: site.id }), {
+    site: site.id, slug: def.slug, locale: 'es', status: 'published', name: def.name, category: category.id,
+    summary: def.summary, body: def.body, eligibility: def.eligibility,
+    effective_from: '2026-01-01', seo: def.seo.id, primary_form: form.id,
+  });
+  if (!(await findOne(d, 'financial_products_disclaimers', eq({ financial_products_id: created.id, disclaimers_id: disclaimer.id })))) {
+    await d.post('/items/financial_products_disclaimers', { financial_products_id: created.id, disclaimers_id: disclaimer.id, sort: 1 });
+  }
 }
 
 // ---- article ---------------------------------------------------------------------------------
@@ -103,6 +143,13 @@ await ensure('articles', eq({ slug: 'como-elegir-seguro-auto', site: site.id }),
   excerpt: 'Cinco criterios para comparar coberturas, deducibles y exclusiones antes de contratar.',
   body: '<p>Elegir un seguro de auto no es solo comparar precios. Revisa la cobertura, el deducible, las exclusiones, la red de talleres y la rapidez de atención de siniestros.</p><h2>1. Cobertura</h2><p>Confirma que incluya daños a terceros y pérdida total.</p><h2>2. Deducible</h2><p>Un deducible bajo sube la prima: encuentra tu equilibrio.</p>',
   author: author.id, category: aCat.id, tags: ['auto', 'guia', 'coberturas'], published_at: new Date().toISOString(), seo: seoArticle.id,
+});
+
+await ensure('articles', eq({ slug: 'que-cubre-un-seguro-de-hogar', site: site.id }), {
+  site: site.id, slug: 'que-cubre-un-seguro-de-hogar', locale: 'es', status: 'published', title: 'Qué cubre un seguro de hogar',
+  excerpt: 'Coberturas habituales, exclusiones y cómo definir el valor asegurado de tu vivienda.',
+  body: '<p>Un seguro de hogar protege la estructura y el contenido de tu vivienda. Antes de contratar, revisa qué eventos cubre y cuáles excluye.</p><h2>Eventos habituales</h2><p>Incendio, daños por agua, robo y responsabilidad civil frente a terceros.</p><h2>Valor asegurado</h2><p>Declara el valor de reposición, no el de compra, para evitar infraseguro.</p>',
+  author: author.id, category: aCat.id, tags: ['hogar', 'guia', 'coberturas'], published_at: new Date().toISOString(), seo: seoHogarArticle.id,
 });
 
 // ---- home page with blocks --------------------------------------------------------------------
@@ -130,6 +177,20 @@ if (!hasBlocks) {
     await d.post('/items/pages_blocks', { pages_id: home.id, collection, item: String(item.id), sort: i + 1 });
   }
   console.log('  + home blocks (hero, rich text, cta, form)');
+}
+
+// ---- "nosotros" page (target of a legacy redirect) ---------------------------------------------
+const nosotros = await ensure('pages', eq({ slug: 'nosotros', site: site.id }), {
+  site: site.id, slug: 'nosotros', locale: 'es', status: 'published', title: 'Nosotros', path: '/nosotros', seo: seoNosotros.id,
+});
+const nosotrosBlocks = (await d.get(`/items/pages_blocks?filter=${encodeURIComponent(JSON.stringify({ pages_id: { _eq: nosotros.id } }))}&limit=1`)).length > 0;
+if (!nosotrosBlocks) {
+  const text = await d.post('/items/block_rich_text', {
+    internal_label: 'Nosotros intro',
+    body: '<h2>Quiénes somos</h2><p>Somos un equipo de asesores que ayuda a las familias a comparar y contratar seguros con transparencia en coberturas y exclusiones.</p>',
+  });
+  await d.post('/items/pages_blocks', { pages_id: nosotros.id, collection: 'block_rich_text', item: String(text.id), sort: 1 });
+  console.log('  + nosotros blocks');
 }
 
 // ---- a sample legacy redirect ----------------------------------------------------------------

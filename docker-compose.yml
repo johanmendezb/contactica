@@ -96,6 +96,91 @@ services:
     volumes:
       - ./db/leads/migrations:/flyway/sql:ro
 
+  # ---- application services (profile "app"): the demo runs these as containers -----------------------------
+  # Start with `pnpm demo:up`. Images are built from the repository root; nothing here is production configuration.
+  mock-crm:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: apps/mock-crm/Dockerfile
+    image: contactica-mock-crm
+    environment:
+      CRM_API_KEY: ${CRM_API_KEY:-local-crm-api-key}
+      MOCK_CRM_PORT: '4010'
+      MOCK_CRM_FAILURE_MODE: ${MOCK_CRM_FAILURE_MODE:-none}
+    ports:
+      - '${CRM_HOST_PORT:-4010}:4010'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O - http://127.0.0.1:4010/healthz > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  lead-worker:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: apps/lead-worker/Dockerfile
+    image: contactica-lead-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mock-crm:
+        condition: service_healthy
+    environment:
+      WORKER_DATABASE_URL: postgres://lead_worker:${LEAD_WORKER_PASSWORD:-local-lead-worker-password}@postgres:5432/leads
+      CRM_BASE_URL: http://mock-crm:4010
+      CRM_API_KEY: ${CRM_API_KEY:-local-crm-api-key}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-1000}
+      WORKER_BATCH: ${WORKER_BATCH:-10}
+      WORKER_MAX_ATTEMPTS: ${WORKER_MAX_ATTEMPTS:-8}
+      # Short backoff so the retry is visible within seconds on stage (production default: 5000 / 600000).
+      WORKER_BACKOFF_BASE_MS: ${WORKER_BACKOFF_BASE_MS:-2000}
+      WORKER_BACKOFF_CAP_MS: ${WORKER_BACKOFF_CAP_MS:-8000}
+      WORKER_HEALTH_PORT: '4020'
+    ports:
+      - '${WORKER_HOST_PORT:-4020}:4020'
+    healthcheck:
+      # Readiness: the leads database must answer.
+      test: ['CMD-SHELL', 'wget -q -O - http://127.0.0.1:4020/readyz > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_DEPLOYMENT_ID: local
+    image: contactica-web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      directus:
+        condition: service_healthy
+    environment:
+      LEADS_DATABASE_URL: postgres://lead_app:${LEAD_APP_PASSWORD:-local-lead-app-password}@postgres:5432/leads
+      DIRECTUS_URL: http://directus:8055
+      DIRECTUS_TOKEN: ${DIRECTUS_TOKEN:-local-web-reader-static-token}
+      REDIS_URL: redis://redis:6379
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-local-revalidate-secret}
+      PREVIEW_SECRET: ${PREVIEW_SECRET:-local-preview-secret}
+      SITE_ID: ${SITE_ID:-main}
+      SITE_ENV: ${SITE_ENV:-local}
+    ports:
+      - '${WEB_HOST_PORT:-3000}:3000'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O - http://127.0.0.1:3000/api/health?probe=live > /dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
 volumes:
   pgdata:
   directus_uploads:

@@ -51,6 +51,6 @@ related: [DOM-lead-lifecycle, DATA-leads-database, ADR-0006-lead-capture-outbox]
 
 - **Attempt counter**: `lead_outbox.attempts` is set to the attempt number when the attempt finishes; an attempt that never finished (worker crash) is not counted.
 - **Requeue** from `dead_letter` is an operator action and has no code yet.
-- **Readiness**: the Kubernetes base probes `/healthz` for all three probes, so a database outage does not restart or unready the pod; `/readyz` exists for use by operators or a stricter probe (**Decision** to revisit).
-- **Test isolation**: `claimBatch` takes an optional `onlyIds` filter used only by tests, because they share a database with real data. The roles have no DELETE, so test rows (`site = 'test'`) remain.
+- **Readiness**: the Kubernetes base probes `/readyz` (database reachable) for readiness and `/healthz` for startup and liveness: a database outage takes the pod out of rotation without restarting it (**Decision**, 2026-12-08).
+- **Test isolation**: `claimBatch` takes an optional `onlyIds` filter used only by tests, because they share a database with real data. The roles have no DELETE; the test setup (`apps/lead-worker/test/global-setup.ts`) removes the `site = 'test'` rows before and after the run through the schema owner role (Flyway), never through `lead_app` or `lead_worker`.
 - **Concurrency inside one worker**: the batch is delivered in parallel (`Promise.all`), bounded by `WORKER_BATCH`.
