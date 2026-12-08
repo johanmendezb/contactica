@@ -1,0 +1,93 @@
+// Visual-side text per language (headlines, bullets and notes come from deck.<lang>.md).
+export const S = {
+  es: {
+    footer: "Contactica | Modernización web",
+    file: "contactica-modernizacion-es",
+    cover: { kicker: "Propuesta técnica para el próximo trimestre", chain: ["Negocio", "Arquitectura y migración", "Datos y leads", "Entrega y demo", "Incidente P0", "Equipo, agentes y hoja de ruta"], live: "Demo en vivo", bullets: 2 },
+    s2: { cards: [
+      { pain: "Core Web Vitals y SEO", effect: "Menos tráfico orgánico", big: "2,5 s", label: "LCP, percentil 75" },
+      { pain: "Rigidez operativa", effect: "Campañas y formularios lentos", big: "99,95 %", label: "leads aceptados" },
+      { pain: "Producción ajena", effect: "Riesgo de caídas, cambios opacos", big: "99,9 %", label: "rutas críticas" } ],
+      painLbl: "Dolor", effLbl: "Efecto", measLbl: "Medida de éxito (propuesta)",
+      band: "Tolerancia cero se traduce en objetivos medibles, propuestos para discutir" },
+    s4: { layersTitle: "Cero apagón, en cinco capas", layers: ["Migración por rutas", "Blue/green en AKS", "Tres zonas", "Respaldo estático", "Cola de leads"], rejected: "Rechazado: multi-nube" },
+    s5: { head: ["Tipo de página", "Renderizado", "Razón"], rows: [
+      ["Home, producto y landing", "SSG / ISR", "Revalidación al publicar"],
+      ["Artículos", "ISR", "Regeneración incremental"],
+      ["Buscadores y simuladores", "SSR, solo si hace falta", "Dependen de la petición"],
+      ["Previsualización", "Modo borrador", "El editor ve antes de publicar"] ],
+      chain: ["Inventario de URLs", "Mapa 301", "Metadatos", "Sitemap por sitio", "JSON-LD", "Presupuesto de rendimiento"] },
+    s6: { left: "Contenido (Directus): 8 entidades", right: "Leads (base aparte): 3 tablas", states: ["pending_delivery", "failed_retrying", "delivered", "dead_letter"], statesLbl: "Estados del lead" },
+    s7: { orderTitle: "Orden de aplicación fijo", order: ["Migraciones aditivas", "Nuevo despliegue verde", "Pruebas de humo", "Cambio gradual de tráfico", "Observación"], rollback: "Si falla: vuelve al digest anterior" },
+    s8: { steps: [
+      ["Enviar un lead", "202 aceptado"], ["CRM en modo caído", "el CRM responde error"], ["Enviar otro lead", "sigue aceptado"], ["Consultar la base", "failed_retrying"], ["CRM de vuelta", "el worker reintenta"], ["Entregado una sola vez", "sin duplicados"], ["Paquete de entrega", "release.json"] ],
+      inside: "Lo que ocurre por dentro", planB: "Plan B: salida grabada", planBsub: "capturas y salida de terminal de cada paso" },
+    s9: { segs: [
+      ["0-5 min", "Declarar y asignar roles", "Puente abierto"],
+      ["5-15 min", "Acotar y primer parte", "Parte min 15"],
+      ["15-30 min", "Retroceso del borde y respaldo de leads", "Parte min 30"],
+      ["30-45 min", "Verificar por el borde real", "Parte min 45"],
+      ["45-60 min", "Estabilizar y parte de recuperación", "Parte min 60"] ],
+      rolesTitle: "Cuatro roles", roles: ["Comandante", "Líder técnico", "Enlace con proveedor", "Comunicaciones: una voz"] },
+    s10: { cols: [
+      { who: "Líder", owns: ["Arquitectura y ADR", "CI/CD y paquete de entrega", "Interfaz con el proveedor", "Pipeline de leads"], decides: "Propuesta de go/no-go, disparador de retroceso" },
+      { who: "Mid", owns: ["Renderizado y migración de contenido", "Mapa 301", "Suplente en incidentes"], decides: "Modo de renderizado por tipo de página" },
+      { who: "Junior", owns: ["Biblioteca de bloques", "Metadatos y datos estructurados", "Accesibilidad", "Informes de validación"], decides: "Detalle interno de componentes" } ],
+      ownsLbl: "Dueño de", decLbl: "Decide solo", pairTitle: "Se hace en pareja",
+      pairs: [["Mapa 301 de cada rebanada", "Mid + Líder"], ["Migraciones de esquema", "Líder + autor"], ["Formulario y adaptador al CRM", "Líder + autor"], ["Pruebas de contrato del borde", "Líder + enlace"]] },
+    s11: { dev: "Agentes redactan", gate: "CI decide, personas aprueban", tools: ["Claude Code", "Acción de GitHub acotada", "CodeRabbit (asesor)", "Playwright MCP (pruebas)", "MCP de solo lectura"], toolsTitle: "Herramientas", legend: "Aprobación humana", noProd: "Sin credenciales de producción" },
+    s12: { phases: [
+      ["Descubrimiento", "Sem. 1-2", 2, "Decisiones, accesos, líneas base"],
+      ["Base", "Sem. 3-4", 2, "Pipeline, paquete ensayado, modelo de contenido"],
+      ["Primera rebanada", "Sem. 5-7", 3, "Formularios como contenido, cola de leads, mapa 301"],
+      ["Salida controlada", "Sem. 8-9", 2, "Runbook P0 ensayado, congelamiento tras despliegue"],
+      ["Ampliar", "Sem. 10-12", 3, "Segunda rebanada, limpieza de etiquetas"] ],
+      decTitle: "Cinco decisiones, en las semanas 1 y 2", decs: [
+      ["Licencia de Directus", "Cliente"], ["Acceso y observabilidad del proveedor", "Proveedor y cliente"], ["Gobierno de cambios del borde", "Proveedor"], ["Idempotencia del CRM", "Cliente"], ["Taller de SLO", "Cliente y equipo"] ] },
+  },
+  en: {
+    footer: "Contactica | Web modernization",
+    file: "contactica-modernization-en",
+    cover: { kicker: "Technical proposal for the next quarter", chain: ["Business", "Architecture and migration", "Data and leads", "Delivery and demo", "P0 incident", "Team, agents and roadmap"], live: "Live demo", bullets: 2 },
+    s2: { cards: [
+      { pain: "Core Web Vitals and SEO", effect: "Less organic traffic", big: "2.5 s", label: "LCP, 75th percentile" },
+      { pain: "Operational rigidity", effect: "Slow campaigns and forms", big: "99.95%", label: "leads accepted" },
+      { pain: "Production owned by others", effect: "Outage risk, opaque changes", big: "99.9%", label: "critical routes" } ],
+      painLbl: "Pain", effLbl: "Effect", measLbl: "Success measure (proposal)",
+      band: "Zero tolerance becomes measurable targets, proposed for discussion" },
+    s4: { layersTitle: "Zero outage, in five layers", layers: ["Route-by-route migration", "Blue/green on AKS", "Three zones", "Static fallback", "Lead queue"], rejected: "Rejected: multi-cloud" },
+    s5: { head: ["Page type", "Rendering", "Reason"], rows: [
+      ["Home, product and landing", "SSG / ISR", "Revalidate on publish"],
+      ["Articles", "ISR", "Incremental regeneration"],
+      ["Finders and simulators", "SSR, only if needed", "Depend on the request"],
+      ["Preview", "Draft mode", "Editors see it before publishing"] ],
+      chain: ["URL inventory", "301 map", "Metadata", "Sitemap per site", "JSON-LD", "Performance budget"] },
+    s6: { left: "Content (Directus): 8 entities", right: "Leads (separate database): 3 tables", states: ["pending_delivery", "failed_retrying", "delivered", "dead_letter"], statesLbl: "Lead states" },
+    s7: { orderTitle: "Fixed apply order", order: ["Additive migrations", "New green deployment", "Smoke tests", "Gradual traffic shift", "Observation"], rollback: "If it fails: back to the previous digest" },
+    s8: { steps: [
+      ["Submit a lead", "202 accepted"], ["CRM in down mode", "the CRM returns errors"], ["Submit another lead", "still accepted"], ["Query the database", "failed_retrying"], ["CRM back up", "the worker retries"], ["Delivered once", "no duplicates"], ["Delivery package", "release.json"] ],
+      inside: "What happens inside", planB: "Plan B: recorded output", planBsub: "screenshots and terminal output of each step" },
+    s9: { segs: [
+      ["0-5 min", "Declare and assign roles", "Bridge open"],
+      ["5-15 min", "Scope and first update", "Update at min 15"],
+      ["15-30 min", "Edge rollback and lead backup", "Update at min 30"],
+      ["30-45 min", "Verify through the real edge", "Update at min 45"],
+      ["45-60 min", "Stabilize and recovery update", "Update at min 60"] ],
+      rolesTitle: "Four roles", roles: ["Incident commander", "Technical lead", "Provider liaison", "Communications: one voice"] },
+    s10: { cols: [
+      { who: "Lead", owns: ["Architecture and ADRs", "CI/CD and delivery package", "Provider interface", "Lead pipeline"], decides: "Go/no-go proposal, rollback trigger" },
+      { who: "Mid", owns: ["Rendering and content migration", "301 map", "Incident deputy"], decides: "Rendering mode per page type" },
+      { who: "Junior", owns: ["Block library", "Metadata and structured data", "Accessibility", "Validation reports"], decides: "Component internals" } ],
+      ownsLbl: "Owns", decLbl: "Decides alone", pairTitle: "Done in pairs",
+      pairs: [["301 map of each slice", "Mid + Lead"], ["Schema migrations", "Lead + author"], ["Form and CRM adapter", "Lead + author"], ["Edge contract tests", "Lead + liaison"]] },
+    s11: { dev: "Agents draft", gate: "CI decides, people approve", tools: ["Claude Code", "Scoped GitHub action", "CodeRabbit (advisory)", "Playwright MCP (tests)", "Read-only MCPs"], toolsTitle: "Tools", legend: "Human approval", noProd: "No production credentials" },
+    s12: { phases: [
+      ["Discovery", "Wk 1-2", 2, "Decisions, access, baselines"],
+      ["Foundation", "Wk 3-4", 2, "Pipeline, rehearsed package, content model"],
+      ["First slice", "Wk 5-7", 3, "Forms as content, lead queue, 301 map"],
+      ["Controlled rollout", "Wk 8-9", 2, "P0 runbook rehearsed, post-deploy freeze"],
+      ["Expand", "Wk 10-12", 3, "Second slice, tag cleanup"] ],
+      decTitle: "Five decisions, in weeks 1 and 2", decs: [
+      ["Directus license", "Client"], ["Provider access and observability", "Provider and client"], ["Edge change governance", "Provider"], ["CRM idempotency", "Client"], ["SLO workshop", "Client and team"] ] },
+  },
+};

@@ -4,6 +4,7 @@
   "packageManager": "pnpm@10.19.0",
   "engines": { "node": ">=20" },
   "scripts": {
+    "deck:build": "node presentation/build/build-all.mjs",
     "docs:check": "node scripts/docs-check.mjs",
     "docs:index": "node scripts/docs-check.mjs --write-index",
     "lint": "eslint .",

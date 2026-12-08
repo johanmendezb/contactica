@@ -1,0 +1,15 @@
+flowchart LR
+F([Form]):::std --> TX["One transaction<br/>submission + outbox"]:::main
+TX -->|"202 accepted<br/>after commit"| OK([Visitor]):::std
+TX --> OB[(lead_outbox)]:::std
+OB --> W[Worker]:::main
+W -->|"idempotency key = id"| CRM[CRM]:::legacy
+W -->|"CRM down:<br/>wait and retry"| RT[failed_retrying]:::warn
+RT --> W
+RT -->|"exhausted"| DL[dead_letter<br/>alert and review]:::warn
+
+classDef std fill:#E6F0F4,stroke:#0B5A73,stroke-width:2px,color:#12303D;
+classDef main fill:#0B5A73,stroke:#0B5A73,color:#FFFFFF;
+classDef legacy fill:#F1F3F5,stroke:#8795A1,stroke-width:2px,color:#33414B;
+classDef warn fill:#FDEBDD,stroke:#C2410C,stroke-width:2px,color:#7A2A06;
+classDef human fill:#FFF4D6,stroke:#B7791F,stroke-width:3px,color:#5C3D06;

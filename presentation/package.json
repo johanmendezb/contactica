@@ -1,0 +1,12 @@
+{
+  "name": "contactica-deck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build/build-all.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.2",
+    "pptxgenjs": "3.12.0"
+  }
+}

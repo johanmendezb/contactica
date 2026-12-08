@@ -1,0 +1,298 @@
+# Web platform modernization: technical proposal
+
+A 30-minute presentation (plus 30 minutes of Q&A) for the client's technical team and leadership. Presenter: the technical lead of the project. This is a faithful translation of `deck.es.md`; the Spanish deck is the one presented.
+
+Conventions: SLO figures are proposals for discussion, not commitments or client facts. Anything not from the case is labeled an assumption or a decision.
+
+Total time: 30 minutes (29 of content, including the 4-minute demo, plus 1 of buffer).
+
+---
+
+## 1. We modernize the portal route by route, without a single outage
+
+**On-slide text**
+- Proposal for the next quarter: portal and microsites
+- Business impact first, then architecture and operations
+- Agenda: business, architecture, migration and SEO, data and leads, CI/CD and demo, P0 incident, team and AI agents, roadmap and decisions
+
+**Visual**
+Clean cover with the title and a one-line agenda in six milestones (business, architecture and migration, data and leads, delivery with demo, P0 incident, team and agents with roadmap). Mark the live demo with an icon.
+
+**Speaker notes**
+Good morning, and thank you for your time. I am the technical lead of the project, and I will present how I propose to modernize the portal and the microsites over the next quarter.
+
+I will follow an order designed for this room. I start with the business: which problem we solve and how we will know we succeeded. Then I move to the architecture, how we migrate without outages, how we protect organic search ranking, and how we model data and leads. About halfway through I will give you a live demonstration of about four minutes: a lead that survives a CRM outage, and the delivery package the provider would receive. Then I work through the critical scenario of the first sixty minutes, how I distribute work between a Mid and a Junior developer, how we use AI agents with human controls, and I close with the roadmap and the decisions we need from you.
+
+One note on honesty: where the case does not give a fact, I call it an assumption, and the numeric targets you will see are proposals for discussion, not promises. At the end there are thirty minutes for your questions and I want them to be demanding.
+
+**Timing:** 1 min
+
+**Transition:** Let us start with what matters to leadership: which business problem we are solving.
+
+---
+
+## 2. The problem is a business one: speed, search ranking and leads we cannot lose
+
+**On-slide text**
+- Today: monolithic WordPress, plugins and tags that slow Core Web Vitals and SEO
+- Changing a CRM form is slow and regression-heavy
+- Success (proposal): critical routes 99.9%, leads accepted 99.95%, LCP 2.5 s
+
+**Visual**
+Three cards "pain, business effect, success measure": (1) CWV and SEO, less organic traffic, LCP/INP/CLS at the 75th percentile; (2) operational rigidity, slow campaigns, forms as content; (3) third-party production, outage risk, proposed SLOs. Bottom band: "zero tolerance becomes measurable objectives".
+
+**Speaker notes**
+The case describes three pains, and each has a business cost. First, plugins and analytics tags degrade Core Web Vitals, and that penalizes organic ranking, which is customer acquisition without paid media. Second, any structural change or new CRM form takes too long and requires heavy regression testing: Marketing waits weeks for something that should be content. Third, production is controlled by an external provider, with formal approvals and no real-time log access, so every release is slow and every incident is opaque.
+
+There is a key phrase in the case: zero tolerance for outages. I translate it into measures we can monitor, because promising an absolute zero would be dishonest when a third party operates the network edge. For discussion, I propose: monthly availability of critical routes of 99.9%, lead acceptance of 99.95%, and Google's thresholds at the 75th percentile, with an LCP of 2.5 seconds. These are proposals, not client data. In week one we measure the real baseline.
+
+**Timing:** 2 min
+
+**Transition:** With those measures in mind, let us look at the architecture that makes them possible.
+
+---
+
+## 3. A small, decoupled architecture with a clear boundary with the provider
+
+**On-slide text**
+- Front Door + WAF as the single entry
+- Next.js, Directus and a lead worker: three workloads on AKS
+- Managed PostgreSQL and Redis; the CRM is never on the visitor's path
+
+**Visual**
+Simplified version (11 nodes at most) of `docs/40-architecture/target-architecture.md`, opening diagram: Visitor, Front Door + WAF, WordPress (legacy), Next.js web, Directus (cms), lead-worker, PostgreSQL (content and leads databases), Redis, CRM, static fallback origin (Blob), and a band "Delivery package (engineering) applied by the provider". No Key Vault, Monitor or blue/green in this drawing.
+
+**Speaker notes**
+This is the target architecture, deliberately small. Everything enters through Azure Front Door with WAF, which decides which origin answers each route: WordPress for what we have not migrated yet, and Next.js for what we have. Next.js runs on Kubernetes in Azure, AKS, next to Directus as the CMS and a worker that delivers leads to the CRM. Three workloads, no microservices and no service mesh, because a three-person team cannot sustain that complexity. PostgreSQL and Redis are managed services outside the cluster.
+
+Three decisions to highlight. One, pages are pre-rendered and cached, so if Directus goes down, editing stops but the public site does not. Two, the CRM is not on the visitor's path: the form writes to our database and a worker delivers later. Three, the boundary with the provider is organizational: we deliver a versioned package with immutable images, manifests and evidence; the provider applies it with its own credentials. We chose AKS on technical merit, for its progressive rollouts and instant rollback, and we keep Azure Container Apps as the alternative if the provider does not operate Kubernetes.
+
+**Timing:** 2.5 min
+
+**Transition:** And this architecture is built next to WordPress, not in its place overnight. Let us see how.
+
+---
+
+## 4. We migrate route by route: there is never an outage
+
+**On-slide text**
+- Strangler fig at Front Door: one route, one origin, one reversible change
+- No DNS change, no big-bang cutover
+- Rollback = point the route back to WordPress (minutes)
+
+**Visual**
+Simplified version (9 nodes) of `docs/40-architecture/edge-routing-and-coexistence.md` ("Route table example" table and sequence diagram): Visitor, Front Door + WAF, a 3-row route table (`/seguros/auto/*` and `/blog/*` to Next.js, `/*` to WordPress), WordPress, Next.js on AKS, static fallback. Beside it, five availability layers in one line: route-by-route migration, blue/green, zones, static fallback, outbox. Callout: "Rejected: multi-cloud".
+
+**Speaker notes**
+This answers the question on migration and coexistence with zero downtime. The technique is called strangler fig: the new platform grows around the old one and replaces it in parts. Front Door remains the single public entry and decides per route. A whole section, for example the blog or a product, moves to the new origin with a configuration change. WordPress stays alive for everything else and there is no DNS change and no big-bang day.
+
+Each slice has a cycle: URL inventory, build, validation on a preview URL comparing against the original, the route change as a reviewed change request, an observation window, and only then retiring the WordPress route. Rollback is pointing the route back to WordPress, and that takes minutes.
+
+To be precise: zero downtime is a property of the mechanism, not an absolute promise. It is built in layers: route-by-route migration, blue/green releases inside AKS, three availability zones, a static fallback and the lead queue. We rejected multi-cloud because the shared database would remain a single point of failure and it would add a second provider to coordinate. One condition: the provider must manage these routes as versioned code; I will ask for that at the end.
+
+**Timing:** 2.5 min
+
+**Transition:** Moving routes without losing ranking is the real risk. Let us see how we protect it.
+
+---
+
+## 5. We protect SEO with an inventory, tested redirects and the same URL whenever possible
+
+**On-slide text**
+- Versioned 301 map tested in CI: no chains, no 404s
+- SSG/ISR per page type; metadata, sitemaps and structured data
+- GTM off the critical path, with an owner per tag
+
+**Visual**
+Four-row table "page type, rendering, reason": Home, product and landing (SSG/ISR with revalidation on publish); articles (ISR); search and simulators (SSR only if request-dependent); preview (draft mode). Below, a chain of six chips: inventory, 301 map, metadata, sitemap per site, JSON-LD, performance budget. Source: `docs/10-product/case-analysis.md`, positions P7 to P9.
+
+**Speaker notes**
+It has to be said clearly: a technology migration is a risk event for SEO. Our goal is neutral first and positive afterwards, thanks to the speed improvement.
+
+The plan has six pieces. First, a complete URL inventory from the WordPress crawl, sitemaps, Search Console and the most visited pages. Second, a 301 redirect map in git, tested on every change: every old URL answers 200 or a single permanent redirect, with no chains and no 404s, kept for at least twelve months. We keep the same URLs whenever we can. Third, rendering per page type: home, products and landings static with incremental regeneration when content is published; articles with ISR; and SSR only where the page truly depends on the request. Fourth, dynamic metadata with canonical, one sitemap per site and structured data: organization, breadcrumbs, FAQ, article and financial product.
+
+Fifth piece, Core Web Vitals against GTM. With Marketing, Data and Media we inventory tags with an owner for each, remove dead ones, load GTM off the critical path and behind consent, and set a performance budget in CI. We never remove a tag without its owner's sign-off, so we do not lose measurement. Server-side tagging we evaluate later, with data.
+
+**Timing:** 2.5 min
+
+**Transition:** For all this to be content and not code, we need a well-thought data model. That is the next point.
+
+---
+
+## 6. Two databases with different owners: content in Directus, leads with a transaction and a queue
+
+**On-slide text**
+- Content: pages with reusable blocks, products, articles, forms, settings and SEO
+- Leads: submission, outbox and attempts, in a separate database with isolated personal data
+- Accepted = stored: a CRM outage loses no leads
+
+**Visual**
+Two panels. Left, simplified content ERD (8 entities: sites, pages, pages_blocks, financial_products, articles, forms, form_fields, seo_metadata), based on `docs/50-data/erd.md`, sections "Content database: overview" and "page builder detail". Right, leads ERD (3 tables: lead_submission, lead_outbox, lead_delivery_attempt) with the states pending_delivery, failed_retrying, delivered, dead_letter, based on `docs/50-data/erd.md` ("Leads database") and `docs/20-domain/lead-lifecycle.md`. 11 nodes in total.
+
+**Speaker notes**
+This slide answers the schemas and data model part. Directus works on PostgreSQL, so our diagram is literally the database. On the left, the content model: a site has pages, and each page is composed of reusable blocks, such as hero, text, call to action or FAQ. There are also financial products with versioned legal disclaimers, articles with authors and categories, forms defined as content, per-site settings and reusable SEO metadata. That is 24 collections, within the free tier limit for the demo; with a commercial license that limit is revisited.
+
+To migrate content cleanly, a script maps the WordPress export, does a dry run and produces a validation report; a person samples it.
+
+On the right, the leads, in another database. The reason is twofold: nobody else touches personal data, and each tool owns its own part, Directus the content and Flyway, with forward-only migrations, the leads. The key is that the form stores the submission and an outbox row in a single transaction and answers "accepted" only after commit. A worker delivers to the CRM with retries. If the CRM goes down, the lead waits; it is not lost. That is exactly what we will see in the demo.
+
+**Timing:** 2.5 min
+
+**Transition:** All this reaches production through a package the provider applies. Let us see how we validate it before handing it over.
+
+---
+
+## 7. We hand the provider a package with evidence, rehearsed and reversible
+
+**On-slide text**
+- We validate quality, schema, security and performance before handoff
+- One image, built once, identified by digest
+- The provider applies; we never hold production credentials
+
+**Visual**
+Simplified version (6 nodes) of `docs/70-operations/ci-cd-pipeline.md` ("The diagram"): 1 Pull request with blocking gates (tests, schema, accessibility, Lighthouse, 301 map, secrets and dependencies), 2 Build once and sign, 3 Staging rehearsal with rollback, 4 Delivery package with evidence, 5 Approval, 6 The provider applies and we verify with external checks. Return arrow: "failure: previous digest". Package content reference: `docs/70-operations/delivery-package.md`, section "Layout".
+
+**Speaker notes**
+This is the answer to the deployment pillar. Since the provider controls production, our job is to hand over something so well verified that applying it is routine, not a bet.
+
+GitHub Actions validates everything on our side. On every pull request, as blocking gates: types, unit tests and integration tests with a temporary database, schema integrity with Directus and Flyway, end-to-end tests of the critical journeys, accessibility, Lighthouse budgets, the redirect map, and scans for secrets, dependencies and code. When it reaches main, the image is built once, scanned, a bill of materials is generated and it is signed. Then exactly that image is rehearsed in staging, including a rollback rehearsal.
+
+The result is a versioned, immutable package: manifests with digests, migrations, schema snapshot, smoke tests the provider runs without access to our repository, rollback steps and an evidence directory. Evidence instead of trust. That is how we reduce blockers: the provider knows what changes and how to undo it. The order of application is fixed: additive migrations, new green deployment, smoke tests, gradual traffic switch, observation. If something fails, we return to the previous digest. Databases only move forward; rollback is app version N-1, compatible with the expanded schema.
+
+**Timing:** 3 min
+
+**Transition:** Better than describing it, let me show it working.
+
+---
+
+## 8. Live demo: a lead survives the CRM outage, and the delivery package
+
+**On-slide text**
+- 1. Lead accepted and delivered
+- 2. CRM down: the visitor gets "accepted", the lead waits
+- 3. CRM back: delivery without duplicates
+- 4. The delivery package, inside
+
+**Visual**
+Shared screen, not a static slide: terminal and the mock CRM page side by side. The slide stays as a fallback sheet with the four steps and a pre-captured screenshot of each result (see `presentation/agenda-and-run-of-show.md` for the time cues).
+
+**Speaker notes**
+I am switching to my screen. On the left I have a terminal, and on the right the page of a mock CRM that refreshes every two seconds.
+
+Step one: I submit a lead through the form. I get "accepted" and within seconds it appears in the CRM. Step two: I turn the CRM off, so it now answers with an error. I submit another lead. The visitor still gets "accepted", because the lead is already durably stored. In the database query you can see the retrying-failure state and the next retry time. Step three: I turn the CRM back on. The worker retries, the lead moves to delivered and it appears in the CRM exactly once, with version one, no duplicates, because the lead identifier travels as an idempotency key. Step four: I generate the delivery package and show you its contents: the version file with digests, the migrations, the rollback steps and the test, security and performance evidence. It is what the provider would receive.
+
+Two honest clarifications: the CRM is a simulator, the real one we define with you; and this mechanism protects leads that reach our origin. What the firewall blocks earlier does not reach us, and that is why the next section covers it.
+
+**Timing:** 4 min
+
+**Transition:** That last clarification takes us straight to the hardest scenario in the case: the provider's firewall takes the portal down.
+
+---
+
+## 9. In the first 60 minutes of a P0, roles, cadence and an edge rollback lead
+
+**On-slide text**
+- One bridge, one voice, an update every 15 minutes even with no news
+- Request the edge rollback before minute 15; propagation up to ~20 min
+- Blameless post-mortem in 48 to 72 hours, with actions and owners
+
+**Visual**
+Horizontal 0-60 timeline with five segments (0-5 declare and roles; 5-15 scope and first update; 15-30 rollback and lead fallback; 30-45 verify through the real edge; 45-60 stabilize and recovery update). Source: `docs/70-operations/runbooks/p0-incident-runbook.md`, section "Minute by minute". Below, 4 roles (commander, tech lead, provider liaison, comms). 10 nodes at most.
+
+**Speaker notes**
+Minute 0 to 5: I declare the P0 without waiting for certainty, because declaring and downgrading later is cheap and declaring late is not. I name the roles: commander, tech lead, provider liaison, a single communications voice and a scribe. I open a single bridge and ask to freeze edge changes. Minute 5 to 15: with our external monitors, which do not depend on the provider, I scope which routes and regions fail, ask for the change log and cross-check timestamps. The first update goes out, with facts and no invented ETA. Minute 15 to 30: I request the rollback: redeploy the last known-good edge configuration, or switch the WAF rule to detection mode. Since propagation can take up to about twenty minutes, I do not declare victory early. I activate the alternate contact path. Minute 30 to 60: I verify through the real edge, test a lead end to end and send the recovery update.
+
+With the provider I unblock coordination through a prior agreement: a joint runbook, a change calendar and contract tests after any change. An uncomfortable truth: leads blocked by the WAF never reached us, and we say so and quantify it with their logs. Afterwards, a blameless post-mortem with timeline, impact, cause and actions with owners.
+
+**Timing:** 3.5 min
+
+**Transition:** An incident like that is handled by a small team. Let me show how I organize it.
+
+---
+
+## 10. With a Mid and a Junior we assign outcomes, not tickets, and pair on risky work
+
+**On-slide text**
+- Lead: architecture, CI/CD, package, provider, lead pipeline
+- Mid: rendering and content migration, 301 map
+- Junior: blocks, metadata, accessibility, validation reports
+
+**Visual**
+Three columns (Lead, Mid, Junior) with "owns" and "decides alone". A bottom strip with 4 "done in pairs" items (301 map of each slice, schema migrations, form and CRM adapter, edge contract tests). Source: `docs/30-team-and-ai/team-ownership.md`, sections 1 to 3.
+
+**Speaker notes**
+This slide answers how I would distribute work with a Mid-level and a Junior developer. The principle is to delegate outcomes, not tickets: each person owns a workstream, with clear limits on what they decide alone and what they decide with others.
+
+As lead, I carry the architecture and decision records, CI/CD and the delivery package, the provider interface with a weekly sync, and the critical lead path, because an error there loses money. The Mid owns, end to end, content rendering and migration: the Directus to Next.js data layer, the WordPress scripts and the redirect map, and is my deputy in incidents. The Junior builds the block library, the metadata and structured data, the accessibility checks and the validation reports between source and target; that is high-value, bounded work.
+
+To avoid becoming a bottleneck with the Junior, pairing is intentional and limited: I do it on the first slice of each area and on eight risky items, and the Mid is second reviewer of their pull requests. Documents and ADRs get knowledge out of a single head. The real risk is overload; that is why scope is strict.
+
+**Timing:** 2 min
+
+**Transition:** That team does more with AI agents, as long as we control them well.
+
+---
+
+## 11. AI agents advise and draft; deterministic gates and people decide
+
+**On-slide text**
+- Agents: planner, builder, reviewer, tests, content migration, SEO audit
+- Rules in AGENTS.md, read-only MCPs, no production credentials
+- CI decides and a person approves; AI never touches production
+
+**Visual**
+Simplified flow (9 nodes) based on `docs/30-team-and-ai/ai-agent-workflow.md`, section "Dev loop": Task, Orchestrator, Builder, Reviewer, CI gates, Pull request, Human approval, Package, Provider applies. Mark the two human approvals with locks. Side list of tools (Claude Code, scoped GitHub Action, advisory CodeRabbit, Playwright MCP, read-only MCPs).
+
+**Speaker notes**
+The case gives total freedom to propose AI agents, and I propose using them, with discipline. It is also the workflow this repository is built with.
+
+How it is implemented. An AGENTS.md file at the root gathers rules, scope and security, and the docs folder is the project memory, so each agent loads only the minimum context. An orchestrator plans and reviews; builder, reviewer and verifier agents run on pinned, cheaper models, and each instruction carries measurable success criteria. In the repository, a scoped GitHub Action can open pull requests or reports but cannot merge, and an automated reviewer comments as an advisor, never as an approver. The MCPs are read-only: application telemetry, issues, Search Console exports; and Playwright only in test environments.
+
+The useful agents: test generation from acceptance criteria, a content migration agent that proposes the mapping with human sampling, SEO and accessibility audits after each slice, and during an incident an analyst with read-only telemetry and an update drafter that a person sends.
+
+Controls: no production credentials, personal data redacted, versioned rules, and human approval for merge, schema and anything touching production. CI decides pass or fail, not the model.
+
+**Timing:** 2 min
+
+**Transition:** I close with the quarter calendar and what we need from you to meet it.
+
+---
+
+## 12. In 12 weeks the first slice is in production, if we decide five things now
+
+**On-slide text**
+- Weeks 1-2 discovery; 3-4 foundation; 5-7 first slice; 8-9 controlled rollout; 10-12 expand
+- Decisions: Directus license, provider access and observability, edge change governance, CRM idempotency, SLO workshop
+
+**Visual**
+Five-phase bar (12 weeks) with one milestone per phase, taken from `docs/10-product/quarter-roadmap.md` (gantt diagram and "Phases" section). Below, five numbered decision cards, each with "who decides" and "by when" (week 1 or 2).
+
+**Speaker notes**
+The quarter has five phases. Weeks one and two: discovery, decisions, access and baselines for performance, traffic and leads. Three and four: foundation, with the pipeline, a rehearsed test package in staging and the content model. Five to seven: the first slice, with forms as content, the lead queue, the 301 map and edge contract tests. Eight and nine: controlled rollout, with a change freeze after go-live and the P0 runbook rehearsed. Ten to twelve: second slice and tag cleanup with sign-off from their owners. It is an ambitious plan for three people, which is why we start with the lead path and leave the microsites for last.
+
+We need five decisions from you. One: the Directus commercial license. The free tier does not cover a company of this size, and if procurement is slow, it is on the critical path; Strapi is plan B. Two: provider access, with staging and read access to Application Insights, because without it we are blind. Three: edge change governance, with configuration as code, a joint calendar and contract tests. Four: confirming that the CRM accepts an idempotency key. Five: a workshop to agree the real SLOs. With that in the first fortnight, the plan holds. Thank you; I am ready for your questions.
+
+**Timing:** 1.5 min
+
+**Transition:** We open the floor for questions.
+
+---
+
+## Time summary
+
+| # | Slide | Min |
+|---|---|---|
+| 1 | Title and agenda | 1 |
+| 2 | Business and success | 2 |
+| 3 | Target architecture | 2.5 |
+| 4 | Migration and coexistence | 2.5 |
+| 5 | SEO protection | 2.5 |
+| 6 | Data and leads | 2.5 |
+| 7 | CI/CD and delivery package | 3 |
+| 8 | Live demo | 4 |
+| 9 | P0: first 60 minutes | 3.5 |
+| 10 | Team | 2 |
+| 11 | AI agents | 2 |
+| 12 | Roadmap and decisions | 1.5 |
+| | Buffer | 1 |
+| | **Total** | **30** |

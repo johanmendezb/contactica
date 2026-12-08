@@ -1,0 +1,12 @@
+flowchart LR
+A["1 Pull request<br/>blocking gates:<br/>tests, schema, a11y,<br/>Lighthouse, 301, secrets"]:::std --> B["2 Build once<br/>scan and sign<br/>(digest)"]:::std
+B --> C["3 Staging rehearsal<br/>with rollback"]:::std
+C --> D[["4 Delivery package<br/>manifests, migrations,<br/>evidence, runbooks"]]:::main
+D --> E{"5 Human<br/>approval"}:::human
+E --> F["6 Provider applies<br/>smoke tests and<br/>external checks"]:::legacy
+
+classDef std fill:#E6F0F4,stroke:#0B5A73,stroke-width:2px,color:#12303D;
+classDef main fill:#0B5A73,stroke:#0B5A73,color:#FFFFFF;
+classDef legacy fill:#F1F3F5,stroke:#8795A1,stroke-width:2px,color:#33414B;
+classDef warn fill:#FDEBDD,stroke:#C2410C,stroke-width:2px,color:#7A2A06;
+classDef human fill:#FFF4D6,stroke:#B7791F,stroke-width:3px,color:#5C3D06;

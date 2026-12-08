@@ -1,0 +1,9 @@
+flowchart TB
+LS[lead_submission]:::main ==>|misma<br/>transacción| LO[lead_outbox]:::main
+LO -->|registra| LA[lead_delivery_attempt]:::std
+
+classDef std fill:#E6F0F4,stroke:#0B5A73,stroke-width:2px,color:#12303D;
+classDef main fill:#0B5A73,stroke:#0B5A73,color:#FFFFFF;
+classDef legacy fill:#F1F3F5,stroke:#8795A1,stroke-width:2px,color:#33414B;
+classDef warn fill:#FDEBDD,stroke:#C2410C,stroke-width:2px,color:#7A2A06;
+classDef human fill:#FFF4D6,stroke:#B7791F,stroke-width:3px,color:#5C3D06;
