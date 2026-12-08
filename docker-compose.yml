@@ -1,0 +1,101 @@
+# Local development stack. Production is controlled by the infrastructure provider (see docs/70-operations).
+# Usage: cp .env.example .env && docker compose up -d postgres redis directus && docker compose run --rm flyway
+name: contactica
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-postgres-password}
+      DIRECTUS_DB_PASSWORD: ${DIRECTUS_DB_PASSWORD:-local-directus-db-password}
+      FLYWAY_DB_PASSWORD: ${FLYWAY_DB_PASSWORD:-local-flyway-db-password}
+      LEAD_APP_PASSWORD: ${LEAD_APP_PASSWORD:-local-lead-app-password}
+      LEAD_WORKER_PASSWORD: ${LEAD_WORKER_PASSWORD:-local-lead-worker-password}
+    ports:
+      - '${POSTGRES_HOST_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    ports:
+      - '${REDIS_HOST_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  directus:
+    # Exact tag: schema diff rejects different Directus versions (docs/50-data/schema-ownership.md).
+    image: directus/directus:12.7.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '${DIRECTUS_HOST_PORT:-8055}:8055'
+    environment:
+      KEY: ${DIRECTUS_KEY:-local-directus-key-00000000-0000-0000-0000-000000000001}
+      SECRET: ${DIRECTUS_SECRET:-local-directus-secret-do-not-use-in-prod}
+      PUBLIC_URL: http://localhost:${DIRECTUS_HOST_PORT:-8055}
+      DB_CLIENT: pg
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_DATABASE: content
+      DB_USER: directus
+      DB_PASSWORD: ${DIRECTUS_DB_PASSWORD:-local-directus-db-password}
+      ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD:-local-admin-password}
+      # Cache and rate limiter on Redis so more than one replica behaves (verification Q9).
+      REDIS: redis://redis:6379
+      CACHE_ENABLED: 'true'
+      CACHE_STORE: redis
+      CACHE_AUTO_PURGE: 'true'
+      RATE_LIMITER_ENABLED: 'true'
+      RATE_LIMITER_STORE: redis
+      # Local disk for development. Production uses the Azure storage driver (STORAGE_LOCATIONS=azure).
+      STORAGE_LOCATIONS: local
+      STORAGE_LOCAL_DRIVER: local
+      STORAGE_LOCAL_ROOT: /directus/uploads
+      TELEMETRY: 'false'
+    volumes:
+      - directus_uploads:/directus/uploads
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      # /server/ping needs no auth; /server/health does (403).
+      test: ['CMD-SHELL', 'wget -q -O - http://127.0.0.1:8055/server/ping | grep -q pong']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  flyway:
+    # One-shot: applies db/leads/migrations to the leads database, then exits.
+    image: flyway/flyway:13.12.2
+    profiles: ['migrate']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >-
+      -url=jdbc:postgresql://postgres:5432/leads
+      -user=flyway
+      -password=${FLYWAY_DB_PASSWORD:-local-flyway-db-password}
+      -locations=filesystem:/flyway/sql
+      -connectRetries=10
+      migrate
+    volumes:
+      - ./db/leads/migrations:/flyway/sql:ro
+
+volumes:
+  pgdata:
+  directus_uploads:

@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+configMapGenerator:
+  - name: contactica-config
+    behavior: merge
+    literals:
+      - SITE_ENV=staging
+      - NEXT_PUBLIC_SITE_URL=https://staging.example.invalid
+      - NOINDEX=true # robots.ts and X-Robots-Tag: noindex on every non-production environment
+patches:
+  - target: {kind: HTTPRoute, name: web}
+    patch: |-
+      - {op: replace, path: /spec/hostnames, value: ["staging.example.invalid"]}
+  - target: {kind: HTTPRoute, name: web-preview}
+    patch: |-
+      - {op: replace, path: /spec/hostnames, value: ["preview.staging.example.invalid"]}
+  - target: {kind: Deployment, name: "web-.*"}
+    patch: |-
+      - {op: replace, path: /spec/replicas, value: 1}
+  - target: {kind: HorizontalPodAutoscaler}
+    patch: |-
+      - {op: replace, path: /spec/minReplicas, value: 1}
+      - {op: replace, path: /spec/maxReplicas, value: 2}
+# Placeholder digests: scripts/delivery-package.mjs replaces this block with the release digests.
+images:
+  - {name: contactica-web-blue, newName: REGISTRY.azurecr.io/contactica/web, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+  - {name: contactica-web-green, newName: REGISTRY.azurecr.io/contactica/web, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+  - {name: contactica-cms, newName: REGISTRY.azurecr.io/contactica/cms, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+  - {name: contactica-lead-worker, newName: REGISTRY.azurecr.io/contactica/lead-worker, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}

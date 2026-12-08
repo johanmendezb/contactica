@@ -1,0 +1,92 @@
+# Default deny both directions, then allow only the flows in docs/40-architecture/security.md.
+# CIDRs are placeholders: the provider replaces them with the real private subnets.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny-all, namespace: contactica}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-dns-egress, namespace: contactica}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# Gateway data plane -> web. TODO: match the namespace label of the chosen Gateway implementation.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-ingress-from-gateway, namespace: contactica}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: web}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 10.0.0.0/16} # TODO: gateway subnet CIDR
+      ports: [{protocol: TCP, port: 3000}]
+---
+# web -> cms, web -> leads DB, web -> Redis, web -> Key Vault/Azure AD (443 to private endpoints)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-egress, namespace: contactica}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: web}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: cms}}}]
+      ports: [{protocol: TCP, port: 8055}]
+    - to: [{ipBlock: {cidr: 10.1.0.0/24}}] # TODO: PostgreSQL private endpoint subnet (leads DB)
+      ports: [{protocol: TCP, port: 5432}]
+    - to: [{ipBlock: {cidr: 10.1.1.0/24}}] # TODO: Redis private endpoint subnet
+      ports: [{protocol: TCP, port: 6380}]
+---
+# cms accepts traffic only from web. No Gateway route and no ingress from outside: admin is private.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: cms-ingress-from-web, namespace: contactica}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: cms}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: web}}}]
+      ports: [{protocol: TCP, port: 8055}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: cms-egress, namespace: contactica}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: cms}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.1.0.0/24}}] # content DB (Postgres private endpoint)
+      ports: [{protocol: TCP, port: 5432}]
+    - to: [{ipBlock: {cidr: 10.1.1.0/24}}] # Redis
+      ports: [{protocol: TCP, port: 6380}]
+    - to: [{ipBlock: {cidr: 10.1.2.0/24}}] # Blob private endpoint (assets)
+      ports: [{protocol: TCP, port: 443}]
+---
+# worker -> leads DB, worker -> CRM (external HTTPS). No ingress except kubelet probes (node-local).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: lead-worker-egress, namespace: contactica}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: lead-worker}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.1.0.0/24}}] # leads DB
+      ports: [{protocol: TCP, port: 5432}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}}] # CRM over HTTPS
+      ports: [{protocol: TCP, port: 443}] # TODO: pin to the CRM vendor egress IPs once known

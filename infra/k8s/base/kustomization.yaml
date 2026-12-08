@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: contactica
+resources:
+  - namespace.yaml
+  - serviceaccounts.yaml
+  - secretproviderclass.yaml
+  - web.yaml
+  - cms.yaml
+  - lead-worker.yaml
+  - gateway.yaml
+  - networkpolicies.yaml
+configMapGenerator:
+  - name: contactica-config
+    envs: [configmap.env]
+generatorOptions:
+  disableNameSuffixHash: true
+labels:
+  - pairs: {app.kubernetes.io/part-of: contactica}
+    includeSelectors: false
+# Image names in the manifests are placeholders (contactica-web-blue, ...); overlays pin registry + digest.
+# Tags are never used.

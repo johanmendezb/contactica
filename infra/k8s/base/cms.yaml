@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cms
+  namespace: contactica
+  labels: {app.kubernetes.io/name: cms, app.kubernetes.io/component: cms}
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app.kubernetes.io/name: cms}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: cms, app.kubernetes.io/component: cms, azure.workload.identity/use: "true"}
+    spec:
+      serviceAccountName: cms
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app.kubernetes.io/name: cms}
+      containers:
+        - name: cms
+          image: contactica-cms # replaced by digest in overlays
+          ports: [{name: http, containerPort: 8055}]
+          envFrom:
+            - secretRef: {name: contactica-secrets}
+          env:
+            - {name: DB_CLIENT, value: pg}
+            - {name: PUBLIC_URL, value: "http://cms.contactica.svc.cluster.local:8055"}
+            - {name: CACHE_ENABLED, value: "true"}
+            - {name: CACHE_STORE, value: redis}
+            - {name: SYNCHRONIZATION_STORE, value: redis}
+            - {name: RATE_LIMITER_STORE, value: redis}
+            - {name: EXTENSIONS_AUTO_RELOAD, value: "false"}
+          startupProbe:
+            httpGet: {path: /server/ping, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /server/ping, port: http}
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /server/ping, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: uploads, mountPath: /directus/uploads}
+            - {name: secrets, mountPath: /mnt/secrets, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: uploads, emptyDir: {}} # assets are stored in Blob (STORAGE_LOCATIONS); local dir is scratch only
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes: {secretProviderClass: contactica-kv}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: cms, namespace: contactica}
+spec:
+  selector: {app.kubernetes.io/name: cms}
+  ports: [{name: http, port: 8055, targetPort: http}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: cms, namespace: contactica}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: cms}

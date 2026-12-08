@@ -1,0 +1,13 @@
+# Roles are GitHub teams (placeholders until the org exists). See docs/30-team-and-ai.
+*                              @contactica/eng-lead
+/docs/                         @contactica/eng-lead
+/db/                           @contactica/leads @contactica/eng-lead
+/apps/lead-worker/             @contactica/leads
+/packages/lead-contract/       @contactica/leads
+/apps/cms/                     @contactica/content-platform
+/apps/web/                     @contactica/web
+/seo/                          @contactica/web
+/infra/                        @contactica/eng-lead @contactica/platform
+/.github/                      @contactica/eng-lead
+/scripts/delivery-package.mjs  @contactica/eng-lead
+/tests/edge-contract/          @contactica/eng-lead @contactica/platform

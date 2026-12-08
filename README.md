@@ -17,8 +17,8 @@ versioned delivery package that the provider applies. The client is never named 
 | --- | --- | --- |
 | `docs/` | Knowledge base: product, architecture, data, operations, ADRs, state | in progress |
 | `apps/web` | Next.js frontend | planned |
-| `apps/cms` | Directus and schema snapshot | planned |
-| `db/leads` | Flyway migrations for the lead database | planned |
+| `apps/cms` | Directus schema snapshot, bootstrap and seed scripts | done (local stack) |
+| `db/leads` | Flyway migrations for the lead database | done |
 | `infra/` | Kubernetes manifests and Bicep skeleton | planned |
 | `.github/workflows` | CI pipelines | planned |
 | `presentation/` | Deck, speaker notes, demo script | planned |

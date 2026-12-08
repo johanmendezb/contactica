@@ -1,0 +1,14 @@
+{
+  "name": "@contactica/edge-contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Edge contract suite: runs against any BASE_URL through the real edge. The provider runs it after ANY edge change.",
+  "scripts": {
+    "test": "playwright test",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

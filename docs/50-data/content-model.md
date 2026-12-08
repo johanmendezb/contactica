@@ -187,3 +187,12 @@ Hit counters are off: the edge or logs cover traffic; writing on every hit would
 | O2M | forms to form_fields, sites to most collections |
 | M2M | financial_products to disclaimers (junction) |
 | M2A | pages.blocks to the seven block collections (junction `pages_blocks`) |
+
+## Implemented in the slice
+
+**Verified** by running it (2026-12-08, Directus 12.7.0, no license key): all 24 collections exist under the names above, created from `apps/cms/schema/snapshot.yaml` on an empty database and seeded by `apps/cms/scripts/seed.mjs`. Differences from this design:
+
+- **Row and field rules are not enforceable without a license.** Directus 12 refuses permission rows with a filter, a field subset, validation or presets unless a license key is present (API error category `custom_permission_rules_enabled`). The slice therefore grants collection-level CRUD only. The consequences: the `web-reader` token can read draft rows (the web app must filter `status = published` unless it is in draft mode); the Editor cannot be technically stopped from setting `published`; consent texts are not read only after publish at the API level. `apps/cms/scripts/bootstrap.mjs` tries the full rule set first and falls back with a warning, so a licensed instance gets the real rules with no code change. This adds weight to the license decision in [external verification](../40-architecture/external-verification.md).
+- No composite unique index `(site, locale, slug)` or `(code, version)`: the fields API supports single-field unique only.
+- `pages.path` is a plain string set by the seed, not computed.
+- Details and the revalidation Flow are in `apps/cms/README.md`.

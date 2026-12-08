@@ -1,0 +1,10 @@
+{
+  "name": "@contactica/cms",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Directus configuration only: schema snapshot, bootstrap and seed scripts.",
+  "dependencies": {
+    "yaml": "^2.6.1"
+  }
+}

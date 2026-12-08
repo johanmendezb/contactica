@@ -1,0 +1,56 @@
+name: Edge contract
+
+# Runs the edge contract suite through the real public edge. The provider can trigger it by hand after any edge change.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Public URL to test (through the edge)
+        required: true
+        type: string
+      expect_env:
+        description: production or nonprod
+        required: true
+        default: nonprod
+        type: choice
+        options: [nonprod, production]
+  schedule:
+    - cron: '17 */4 * * *' # every 4 hours, external view of the edge
+
+concurrency:
+  group: edge-contract-${{ inputs.base_url || 'scheduled' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: ${{ inputs.base_url || vars.EDGE_BASE_URL }}
+      EXPECT_ENV: ${{ inputs.expect_env || vars.EDGE_EXPECT_ENV || 'nonprod' }}
+    defaults:
+      run:
+        working-directory: tests/edge-contract
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check configuration
+        run: |
+          if [ -z "$BASE_URL" ]; then
+            echo "BASE_URL missing: pass the input or set the EDGE_BASE_URL repository variable"
+            exit 1
+          fi
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: edge-contract-results
+          path: tests/edge-contract/results
+          retention-days: 30

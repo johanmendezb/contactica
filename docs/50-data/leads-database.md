@@ -92,3 +92,7 @@ Claim query used by the worker: `SELECT ... FROM lead_outbox WHERE status='pendi
 ## Retention and purge (Assumption)
 
 Not a client fact. Proposed, to be validated with the client's legal and data protection owners: delivered leads purged 24 months after `created_at`; dead letters 90 days after resolution; delivery attempts with their submission; the `consent_text_version` and timestamp are kept with a hashed lead reference if proof of consent must outlive the lead (open point). Purge runs as a scheduled job, logs counts only, never row contents.
+
+## Implemented in the slice
+
+**Verified** by running Flyway 13.12.2 against Postgres 17 (2026-12-08): `db/leads/migrations/V1` to `V3`. Names differ from the proposal above: the migration role is `flyway` (owner of the database), the web role is `lead_app`, the worker role is `lead_worker`; `analyst_ro` and `purge_job` are not built. `lead_app` reads `id`, `status`, `idempotency_key` through column-level `SELECT` instead of a function. `lead_submission.status` also allows `accepted`, which the lifecycle lists as persisted. V2 creates the two roles as `NOLOGIN` only when missing, so production roles created by the provider keep their own login and password.

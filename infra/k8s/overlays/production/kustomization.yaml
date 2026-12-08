@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+configMapGenerator:
+  - name: contactica-config
+    behavior: merge
+    literals:
+      - SITE_ENV=production
+      - NEXT_PUBLIC_SITE_URL=https://www.example.invalid # TODO: client production hostname
+patches:
+  - target: {kind: HTTPRoute, name: web}
+    patch: |-
+      - {op: replace, path: /spec/hostnames, value: ["www.example.invalid"]}
+  - target: {kind: HTTPRoute, name: web-preview}
+    patch: |-
+      - {op: replace, path: /spec/hostnames, value: ["preview.internal.example.invalid"]}
+# Placeholder digests: scripts/delivery-package.mjs replaces this block with the release digests.
+images:
+  - {name: contactica-web-blue, newName: REGISTRY.azurecr.io/contactica/web, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+  - {name: contactica-web-green, newName: REGISTRY.azurecr.io/contactica/web, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+  - {name: contactica-cms, newName: REGISTRY.azurecr.io/contactica/cms, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+  - {name: contactica-lead-worker, newName: REGISTRY.azurecr.io/contactica/lead-worker, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}

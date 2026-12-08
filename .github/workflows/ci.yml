@@ -1,0 +1,214 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+  CI_DB_PASSWORD: ci-only-throwaway # not a secret: ephemeral service containers
+
+jobs:
+  static:
+    name: Install, docs, lint, typecheck, unit, redirects
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm docs:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Redirect map check
+        run: node scripts/check-redirect-map.mjs
+      - name: Pin the delivery package generator
+        run: node scripts/delivery-package.mjs --release 2000.01.01-1 --web-digest "$(printf 'a%.0s' {1..64})" --cms-digest "$(printf 'a%.0s' {1..64})" --worker-digest "$(printf 'a%.0s' {1..64})" --out "$RUNNER_TEMP/delivery-dryrun"
+
+  integration:
+    name: Integration (Postgres, Redis, Flyway, Directus)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: static
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-throwaway
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPASSWORD: ci-only-throwaway
+      POSTGRES_USER: postgres
+      DIRECTUS_DB_PASSWORD: ci-only-throwaway
+      FLYWAY_DB_PASSWORD: ci-only-throwaway
+      LEAD_APP_PASSWORD: ci-only-throwaway
+      LEAD_WORKER_PASSWORD: ci-only-throwaway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create databases and roles (same script as local development)
+        run: bash db/init/01-init.sh
+      - name: Flyway migrate then validate (leads database)
+        run: |
+          for cmd in migrate validate; do
+            docker run --rm --network host -v "$PWD/db/leads/migrations:/flyway/sql:ro" flyway/flyway:11 \
+              -url=jdbc:postgresql://localhost:5432/leads -user=flyway -password="$FLYWAY_DB_PASSWORD" \
+              -cleanDisabled=true $cmd
+          done
+      - name: Start Directus (content database)
+        run: |
+          docker run -d --name directus --network host \
+            -e DB_CLIENT=pg -e DB_HOST=localhost -e DB_PORT=5432 -e DB_DATABASE=content \
+            -e DB_USER=directus -e DB_PASSWORD="$DIRECTUS_DB_PASSWORD" \
+            -e KEY=ci-key-0000000000000000 -e SECRET=ci-secret-0000000000000000 \
+            -e ADMIN_EMAIL=admin@example.invalid -e ADMIN_PASSWORD=ci-only-throwaway \
+            -e ADMIN_TOKEN=ci-admin-token -e REDIS=redis://localhost:6379 -e CACHE_STORE=redis \
+            directus/directus:11 # TODO: pin to the exact version and digest used in production
+          for i in $(seq 1 40); do curl -fsS http://localhost:8055/server/ping && exit 0; sleep 3; done
+          docker logs directus; exit 1
+      - name: Apply Directus schema, bootstrap and seed, then check drift
+        env:
+          DIRECTUS_URL: http://localhost:8055
+          DIRECTUS_TOKEN: ci-admin-token
+        run: |
+          pnpm cms:apply
+          pnpm cms:seed
+          pnpm cms:drift-check
+      - name: Integration tests (web inserts, worker claims, adapter contract)
+        env:
+          DIRECTUS_URL: http://localhost:8055
+          DIRECTUS_TOKEN: ci-admin-token
+          REDIS_URL: redis://localhost:6379
+          LEADS_DATABASE_URL: postgres://lead_app:ci-only-throwaway@localhost:5432/leads
+          WORKER_DATABASE_URL: postgres://lead_worker:ci-only-throwaway@localhost:5432/leads
+        run: pnpm test:integration
+
+  build:
+    name: Build web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @contactica/web build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: apps/web/.next
+          retention-days: 3
+
+  e2e:
+    name: E2E, accessibility and Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [integration, build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start the local stack
+        run: docker compose up -d --wait
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: E2E critical journeys
+        run: pnpm e2e
+      - name: Accessibility (axe, serious and critical fail)
+        run: pnpm a11y
+      - name: Lighthouse CI with budgets
+        run: pnpm dlx @lhci/cli@0.14.0 autorun --config=.github/lighthouse/lighthouserc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-evidence
+          path: |
+            playwright-report
+            test-results
+            .lighthouseci
+          retention-days: 14
+      - if: always()
+        run: docker compose down -v
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level high
+
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3

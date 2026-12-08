@@ -1,0 +1,147 @@
+name: Release
+
+# Main build, once. Images are built a single time, pushed, referenced by digest everywhere.
+# Our pipeline can publish to the registry and to the package store; it cannot touch production.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Demo uses GHCR. For the provider registry switch REGISTRY to <acr>.azurecr.io and enable the Azure login step.
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    name: Build, scan, SBOM, sign (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless cosign and Azure OIDC federation
+      attestations: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { image: web, context: ., dockerfile: apps/web/Dockerfile }
+          - { image: cms, context: apps/cms, dockerfile: apps/cms/Dockerfile }
+          - { image: lead-worker, context: ., dockerfile: apps/lead-worker/Dockerfile }
+    outputs:
+      web: ${{ steps.digest.outputs.web }}
+      cms: ${{ steps.digest.outputs.cms }}
+      lead-worker: ${{ steps.digest.outputs.lead-worker }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Registry login (GHCR for the demo)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # ACR via OIDC federated identity (placeholders, enabled when the provider registry exists):
+      # - uses: azure/login@v2
+      #   with:
+      #     client-id: ${{ vars.AZURE_CLIENT_ID }}
+      #     tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      #     subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # - run: az acr login --name ${{ vars.ACR_NAME }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ github.sha }}
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - id: digest
+        run: echo "${{ matrix.image }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+      - name: Trivy scan (fail on HIGH and CRITICAL with a fix)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+      - name: SBOM (syft, SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.image }}.spdx.json
+          upload-artifact: false
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign image (keyless)
+        run: cosign sign --yes "${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}"
+      - name: Attach SBOM attestation
+        run: cosign attest --yes --type spdxjson --predicate "sbom-${{ matrix.image }}.spdx.json" "${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.image }}
+          path: |
+            trivy-${{ matrix.image }}.sarif
+            sbom-${{ matrix.image }}.spdx.json
+          retention-days: 90
+
+  package:
+    name: Delivery package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: azure/setup-kubectl@v4
+      - uses: sigstore/cosign-installer@v3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evidence-*
+          path: evidence-raw
+      - name: Arrange evidence
+        run: |
+          mkdir -p evidence/security evidence/sbom
+          cp evidence-raw/*/trivy-*.sarif evidence/security/
+          cp evidence-raw/*/sbom-*.spdx.json evidence/sbom/
+      - name: Generate package
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          RELEASE="$(date -u +%Y.%m.%d)-${RUN_NUMBER}"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          node scripts/delivery-package.mjs --release "$RELEASE" \
+            --registry "${{ env.IMAGE_PREFIX }}" \
+            --web-digest "${{ needs.build.outputs.web }}" \
+            --cms-digest "${{ needs.build.outputs.cms }}" \
+            --worker-digest "${{ needs.build.outputs.lead-worker }}" \
+            --evidence-dir evidence
+      - name: Archive and sign the package
+        run: |
+          tar -C dist/delivery -czf "delivery-package-$RELEASE.tar.gz" "$RELEASE"
+          cosign sign-blob --yes --bundle "delivery-package-$RELEASE.cosign.bundle" "delivery-package-$RELEASE.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: delivery-package-${{ env.RELEASE }}
+          path: |
+            delivery-package-${{ env.RELEASE }}.tar.gz
+            delivery-package-${{ env.RELEASE }}.cosign.bundle
+            dist/delivery/${{ env.RELEASE }}
+          retention-days: 90

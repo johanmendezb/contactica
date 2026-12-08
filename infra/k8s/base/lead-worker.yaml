@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lead-worker
+  namespace: contactica
+  labels: {app.kubernetes.io/name: lead-worker, app.kubernetes.io/component: worker}
+spec:
+  replicas: 2 # safe: FOR UPDATE SKIP LOCKED claim, CRM upsert keyed by submission id
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app.kubernetes.io/name: lead-worker}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: lead-worker, app.kubernetes.io/component: worker, azure.workload.identity/use: "true"}
+    spec:
+      serviceAccountName: lead-worker
+      terminationGracePeriodSeconds: 60 # finish the in-flight batch on SIGTERM
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app.kubernetes.io/name: lead-worker}
+      containers:
+        - name: lead-worker
+          image: contactica-lead-worker # replaced by digest in overlays
+          ports: [{name: health, containerPort: 4020}]
+          envFrom:
+            - configMapRef: {name: contactica-config}
+            - secretRef: {name: contactica-secrets}
+          startupProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 3
+            failureThreshold: 20
+          readinessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 15
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: secrets, mountPath: /mnt/secrets, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes: {secretProviderClass: contactica-kv}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: lead-worker, namespace: contactica}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: lead-worker}

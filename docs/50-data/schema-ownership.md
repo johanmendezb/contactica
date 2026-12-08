@@ -18,7 +18,7 @@ Rule: every database object has exactly one owning tool. Two databases, two owne
 | --- | --- | --- |
 | Holds | Directus system tables and our collections | Submissions, outbox, delivery attempts, consent records (PII) |
 | Owner tool | Directus | Flyway |
-| Source of truth in git | `directus/snapshot.yaml` (data model) plus `directus/bootstrap/` script (roles, policies, permissions, flows) | `db/leads/migrations/V<n>__<name>.sql` |
+| Source of truth in git | `apps/cms/schema/snapshot.yaml` (data model) plus `apps/cms/scripts/bootstrap.mjs` (roles, policies, permissions, flows) | `db/leads/migrations/V<n>__<name>.sql` |
 | Applied by | `schema apply` and the bootstrap script, run as part of the delivery package | Flyway `migrate`, run as a Kubernetes Job in the delivery package |
 | DB roles | Directus runtime role | `app_writer`, `lead_worker`, `analyst_ro`, migration role (see [leads database](leads-database.md)) |
 
