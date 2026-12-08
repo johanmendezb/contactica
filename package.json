@@ -1,0 +1,10 @@
+{
+  "name": "contactica",
+  "private": true,
+  "packageManager": "pnpm@10.19.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "docs:check": "node scripts/docs-check.mjs",
+    "docs:index": "node scripts/docs-check.mjs --write-index"
+  }
+}

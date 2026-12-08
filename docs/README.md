@@ -1,0 +1,103 @@
+---
+id: META-index
+type: meta
+title: "Documentation index"
+status: current
+confidence: proposed
+sources: [AGENTS.md]
+verified_at: n/a
+updated: 2026-12-07
+related: [STATE-start, META-conventions, ADR-0001-knowledge-architecture]
+---
+
+# Documentation index
+
+Contactica Web Platform Modernization is a proposal to move a client's WordPress portal and microsites
+to a Next.js frontend with a Directus CMS on Azure, fronted by Azure Front Door and WAF, with a CI
+pipeline that hands a versioned delivery package to the infrastructure provider that controls production.
+
+## Where to start
+
+| You are | Read first |
+| --- | --- |
+| Product or business reader | [10-product](10-product/README.md) |
+| Engineer | [40-architecture](40-architecture/README.md), [50-data](50-data/README.md) |
+| Operations | [70-operations](70-operations/README.md), [80-quality](80-quality/README.md) |
+| Agent in a new chat | [START](state/START.md), then [STATUS](state/STATUS.md) |
+
+## Folders
+
+| Folder | Purpose |
+| --- | --- |
+| [00-meta](00-meta/README.md) | Rules of the docs |
+| [10-product](10-product/README.md) | Case, analysis, scope, roadmap |
+| [20-domain](20-domain/README.md) | Content domain and lead lifecycle |
+| [30-team-and-ai](30-team-and-ai/README.md) | Ownership, AI agents, approval |
+| [40-architecture](40-architecture/README.md) | System design and edge |
+| [50-data](50-data/README.md) | Collections, ERD, schema ownership |
+| [60-specs](60-specs/README.md) | Feature specs |
+| [70-operations](70-operations/README.md) | Release, delivery package, runbooks |
+| [80-quality](80-quality/README.md) | Tests, gates, budgets |
+| [90-decisions](90-decisions/README.md) | ADRs |
+| [state](state/START.md) | Session memory |
+
+## Generated index
+
+<!-- index:start -->
+
+Total documents: 30
+
+| Folder | Docs |
+| --- | --- |
+| (root) | 1 |
+| [00-meta](00-meta/README.md) | 10 |
+| [10-product](10-product/README.md) | 3 |
+| [20-domain](20-domain/README.md) | 1 |
+| [30-team-and-ai](30-team-and-ai/README.md) | 1 |
+| [40-architecture](40-architecture/README.md) | 2 |
+| [50-data](50-data/README.md) | 1 |
+| [60-specs](60-specs/README.md) | 1 |
+| [70-operations](70-operations/README.md) | 1 |
+| [80-quality](80-quality/README.md) | 1 |
+| [90-decisions](90-decisions/README.md) | 2 |
+| [state](state/README.md) | 6 |
+
+| Status | Docs |
+| --- | --- |
+| current | 18 |
+| draft | 12 |
+
+| Id | Title | Status | Path |
+| --- | --- | --- | --- |
+| META-folder-meta | Meta: rules of the docs | draft | [00-meta/README.md](00-meta/README.md) |
+| META-conventions | Documentation conventions | current | [00-meta/conventions.md](00-meta/conventions.md) |
+| META-frontmatter | Frontmatter schema | current | [00-meta/frontmatter.md](00-meta/frontmatter.md) |
+| META-glossary | Glossary | current | [00-meta/glossary.md](00-meta/glossary.md) |
+| META-maintenance | Documentation maintenance | current | [00-meta/maintenance.md](00-meta/maintenance.md) |
+| META-template-adr | Template: ADR | current | [00-meta/templates/adr.md](00-meta/templates/adr.md) |
+| META-template-postmortem | Template: Postmortem (blameless) | current | [00-meta/templates/postmortem.md](00-meta/templates/postmortem.md) |
+| META-template-release-note | Template: Release note | current | [00-meta/templates/release-note.md](00-meta/templates/release-note.md) |
+| META-template-runbook | Template: Runbook | current | [00-meta/templates/runbook.md](00-meta/templates/runbook.md) |
+| META-template-spec | Template: Spec | current | [00-meta/templates/spec.md](00-meta/templates/spec.md) |
+| PROD-folder-product | Product: case and plan | draft | [10-product/README.md](10-product/README.md) |
+| PROD-case-analysis | Case Analysis (Review Iteration 1) | draft | [10-product/case-analysis.md](10-product/case-analysis.md) |
+| PROD-case-brief | Case Brief | current | [10-product/case-brief.md](10-product/case-brief.md) |
+| DOM-folder-domain | Domain: content and leads | draft | [20-domain/README.md](20-domain/README.md) |
+| TEAM-folder-team-and-ai | Team and AI | draft | [30-team-and-ai/README.md](30-team-and-ai/README.md) |
+| ARCH-folder-architecture | Architecture | draft | [40-architecture/README.md](40-architecture/README.md) |
+| ARCH-external-verification | External Verification of Platform Facts (Directus, Next.js, Azure, Flyway, SEO) | current | [40-architecture/external-verification.md](40-architecture/external-verification.md) |
+| DATA-folder-data | Data | draft | [50-data/README.md](50-data/README.md) |
+| SPEC-folder-specs | Specs | draft | [60-specs/README.md](60-specs/README.md) |
+| OPS-folder-operations | Operations | draft | [70-operations/README.md](70-operations/README.md) |
+| QA-folder-quality | Quality | draft | [80-quality/README.md](80-quality/README.md) |
+| ADR-0001-knowledge-architecture | ADR-0001: Knowledge architecture | current | [90-decisions/ADR-0001-knowledge-architecture.md](90-decisions/ADR-0001-knowledge-architecture.md) |
+| ADR-folder-decisions | Decisions (ADRs) | draft | [90-decisions/README.md](90-decisions/README.md) |
+| META-index | Documentation index | current | [README.md](README.md) |
+| STATE-backlog | BACKLOG | current | [state/BACKLOG.md](state/BACKLOG.md) |
+| STATE-delivery-plan | Delivery plan | current | [state/DELIVERY-PLAN.md](state/DELIVERY-PLAN.md) |
+| STATE-open-questions | Open Questions | current | [state/OPEN-QUESTIONS.md](state/OPEN-QUESTIONS.md) |
+| STATE-folder-state | State: session memory | draft | [state/README.md](state/README.md) |
+| STATE-start | START: bootstrap for a new chat | current | [state/START.md](state/START.md) |
+| STATE-status | STATUS | current | [state/STATUS.md](state/STATUS.md) |
+
+<!-- index:end -->

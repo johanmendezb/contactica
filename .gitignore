@@ -1,0 +1,21 @@
+# Private working material: never published
+.private/
+
+# Dependencies and builds
+node_modules/
+.next/
+dist/
+out/
+coverage/
+.turbo/
+
+# Local environment
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Test artifacts
+playwright-report/
+test-results/
