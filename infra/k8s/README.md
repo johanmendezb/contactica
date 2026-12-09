@@ -15,25 +15,30 @@ Image references use placeholder **slot names** (`contactica-web-blue`, `contact
 
 ## Blue/green switch
 
-Blue serves 100 percent, green is deployed with the new digest and tested on the preview hostname (`web-preview` HTTPRoute, always 100 percent green).
+Blue serves all traffic (the HTTPRoute `web` has a single backendRef to the active color). Green is deployed next to it with the new digest and verified on the internal preview hostname (`web-preview` HTTPRoute, always green) before any user traffic. The release is one atomic switch; there are no weights or percentage steps.
 
 1. Deploy green (new digest) and wait for ready: `kubectl -n contactica rollout status deploy/web-green`.
-2. Run `smoke/` (edge contract suite) against the preview hostname.
-3. Switch traffic by patching the weights (low risk: straight to 100; high risk: 10, 50, 100 with an observation pause each):
+2. Run `smoke/` and the edge contract suite against the preview hostname.
+3. Switch the backend from blue to green in one approved change:
 
 ```bash
 kubectl -n contactica patch httproute web --type=json -p '[
-  {"op":"replace","path":"/spec/rules/0/backendRefs/0/weight","value":0},
-  {"op":"replace","path":"/spec/rules/0/backendRefs/1/weight","value":100}]'
+  {"op":"replace","path":"/spec/rules/0/backendRefs/0/name","value":"web-green"}]'
 ```
 
-4. Observe error rate and latency through the window. Keep blue running.
+4. Observe error rate and latency through the window (for example 60 minutes). Keep blue running.
+5. After the window, scale blue to zero; the next release deploys to it.
 
 ## Rollback
 
-Set the weights back (blue 100, green 0) with the same patch reversed. It takes seconds and needs no rebuild. Database changes are expand-only and N-1 compatible, so blue keeps working. After the window, scale the idle color down; the next release deploys to it.
+Switch the backend back to blue. It takes seconds and needs no rebuild or redeploy, because blue is still running:
 
-Mistaken switch to a bad digest: re-point the idle color to the previous known-good digest from the previous package `release.json`, then switch.
+```bash
+kubectl -n contactica patch httproute web --type=json -p '[
+  {"op":"replace","path":"/spec/rules/0/backendRefs/0/name","value":"web-blue"}]'
+```
+
+Database changes are expand-only and N-1 compatible, so blue keeps working. Mistaken switch to a bad digest: re-point the idle color to the previous known-good digest from the previous package `release.json`, then switch.
 
 ## Notes
 

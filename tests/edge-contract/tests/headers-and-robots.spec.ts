@@ -34,7 +34,7 @@ test('sitemap is reachable', async ({ request }) => {
   expect(await res.text()).toContain('<urlset');
 });
 
-test('WAF canary: a harmless request is allowed', async ({ request }) => {
+test('WAF probe: a harmless request is allowed', async ({ request }) => {
   const res = await request.get('/?q=seguro+de+auto');
   expect(res.status()).toBeLessThan(400);
 });

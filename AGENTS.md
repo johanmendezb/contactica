@@ -38,3 +38,14 @@ and confirms with grep, not by reading whole reports.
 Nothing stays only in a chat. Before ending a session: update `docs/state/STATUS.md` (with how each
 item was verified), add lessons to `docs/state/START.md`, update `docs/state/BACKLOG.md`, record or amend
 ADRs in `docs/90-decisions/`, then run docs:check. See `docs/00-meta/maintenance.md`.
+
+## AI harness
+
+Agents run hub and spoke: the orchestrator session plans, integrates and commits after human review;
+subagents in `.claude/agents/` (planner, builder, reviewer, verifier, docs-keeper) use pinned models.
+Details: `docs/30-team-and-ai/agent-topology-and-harness.md`.
+
+- Commands (`.claude/commands/`): `/plan`, `/spec`, `/build`, `/review`, `/verify`, `/docs-sync`,
+  `/release-package`, `/incident-update`, `/postmortem`. Procedures live in `.claude/skills/`.
+- Hooks (`.claude/hooks/`) block secrets, production contexts, `git stash`, force push to main and edits
+  to applied migrations. Do not bypass them; `ALLOW_FORCE_PUSH=1` is set by a human only.

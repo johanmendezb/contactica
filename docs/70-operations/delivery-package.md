@@ -44,7 +44,7 @@ delivery-package-<version>/
 | Item | Content | Notes |
 | --- | --- | --- |
 | `release.json` | Package version, git SHA, build time, image references by digest (web, cms, lead-worker), Flyway version, Directus version, previous release version, migration list with checksums, risk class, package file checksums | One source for the provider's change record |
-| `k8s/` | Manifests for web (blue and green Deployments), cms, lead-worker, HTTPRoute weights, probes, PodDisruptionBudgets, network policies. Secrets are references to Key Vault via workload identity, never values | Environment values are a separate overlay owned by the provider |
+| `k8s/` | Manifests for web (blue and green Deployments), cms, lead-worker, HTTPRoute with a single backendRef, probes, PodDisruptionBudgets, network policies. Secrets are references to Key Vault via workload identity, never values | Environment values are a separate overlay owned by the provider |
 | `directus/` | Snapshot covers the data model only; permissions, policies and flows are in the bootstrap script, applied through the Directus API | Position P4; Directus and Flyway use separate databases |
 | `flyway/` | Only new migrations since the previous release, plus the full history for validation. Forward-only (Flyway undo is a paid edition; External verification Q22) | Expand now, contract in a later release |
 | `smoke/` | A runner with plain configuration (base URL, preview hostname, test lead identity) that the provider executes against green before switching traffic | Must run with no access to our repo |
@@ -75,11 +75,11 @@ The order is fixed. It is the same in staging and production.
 | 2 | Apply Directus schema snapshot, then the bootstrap script | Schema diff is empty afterwards |
 | 3 | Deploy green (new digests); blue keeps serving | Probes ready |
 | 4 | Run `smoke/` against the internal preview hostname of green | All smoke checks pass |
-| 5 | Switch traffic by weight to green (0 to 100, or 10, 50, 100 for high-risk releases) | Error rate and latency stable at each step |
+| 5 | Switch the HTTPRoute backend from blue to green in one approved change (no weights, no percentage steps) | Error rate and latency stable |
 | 6 | Observe for the agreed window with blue still running; we run the external checks and a test lead | Window ends clean |
 | 7 | Retire blue. Contract migrations (drop or tighten) are included only in a **later** release, after the previous app version is gone | Separate release, separate approval |
 
-Rollback at steps 3 to 6 is a weight flip back to blue, which is instant because blue is still running and shares the same databases (safe because of expand/contract; see [availability](../40-architecture/availability-and-zero-downtime.md)). Rolling-update low-risk releases follow the same order with step 5 replaced by the rolling update and the previous ReplicaSet as the rollback.
+Rollback at steps 3 to 6 is switching the backend back to blue (seconds, no redeploy), which is instant because blue is still running and shares the same databases (safe because of expand/contract; see [availability](../40-architecture/availability-and-zero-downtime.md)). Every web release follows this same order; the risk class changes only the observation window and the approvals. Directus and the lead-worker use the plain Kubernetes rolling update (platform default).
 
 ## Acceptance criteria
 

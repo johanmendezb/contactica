@@ -24,4 +24,4 @@ BASE_URL=https://www.example.com EXPECT_ENV=production npx playwright test
 
 ## What it checks
 
-Critical routes return 200 with the expected title; static assets carry cache headers; every redirect in the map is a single 301/308 hop to a 200; security headers (HSTS, nosniff, referrer policy, CSP, framing); robots per environment; sitemap; a harmless WAF canary is allowed; a test lead POST to `/api/leads` through the edge returns `202`. The lead request carries `X-Synthetic-Test: edge-contract` so the app and worker can tag it `is_test` and keep it away from the real CRM. Reports are written to `results/` (JSON and HTML).
+Critical routes return 200 with the expected title; static assets carry cache headers; every redirect in the map is a single 301/308 hop to a 200; security headers (HSTS, nosniff, referrer policy, CSP, framing); robots per environment; sitemap; a harmless WAF probe is allowed; a test lead POST to `/api/leads` through the edge returns `202`. The lead request carries `X-Synthetic-Test: edge-contract` so the app and worker can tag it `is_test` and keep it away from the real CRM. Reports are written to `results/` (JSON and HTML).

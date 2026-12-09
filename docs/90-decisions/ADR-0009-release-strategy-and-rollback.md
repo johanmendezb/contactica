@@ -16,16 +16,22 @@ related: [ARCH-availability, ARCH-edge-routing, ADR-0012-availability-layers]
 Every production release needs formal approval and coordination with the provider (Case fact). The case P0 was triggered by a provider edge change. Verified: Front Door has no documented built-in rollback, WAF changes take up to about 20 minutes, and Flyway undo is a paid feature (external verification Q15, Q16, Q22).
 
 ## Decision
-Default is a rolling update (probes, `maxUnavailable: 0`, `maxSurge: 25%`, PodDisruptionBudget, graceful shutdown). High-risk releases use blue/green inside AKS with HTTPRoute weights and an observation window; the first go-live of a slice also uses the edge route flip. Application rollback is independent of database rollback: expand/contract migrations, N-1 compatibility, forward-only Flyway with a fix-forward runbook. Edge changes are releases with contract tests and a last-known-good IaC version. No canary until telemetry can read it.
+One strategy for the public web (Next.js): **blue/green with a single atomic switch**. Green is deployed next to blue and verified in production through an internal preview hostname (smoke tests and edge contract tests) before any user traffic. Then the provider switches the HTTPRoute backend from blue to green in one approved change. Blue keeps running through the observation window (for example 60 minutes): rollback is switching the backend back, in seconds, with no redeploy. After the window, blue is scaled to zero. There are no weighted percentages and no stepped traffic shifts. Every web release uses this same switch; the risk class changes only the observation window and the approvals.
+
+Directus (cms) and the lead-worker use the plain Kubernetes rolling update (`maxUnavailable: 0`, probes, PodDisruptionBudget). That is the platform default for workloads that are not on the public request path, not a second release strategy.
+
+Migration slices (WordPress to Next.js) stay route flips at Front Door: that is the strangler fig mechanism, not a release strategy. Application rollback is independent of database rollback: expand/contract migrations, N-1 compatibility, forward-only Flyway with a fix-forward runbook. Edge changes are releases with contract tests and a last-known-good IaC version.
+
+Cost and audit (Decision): in one cluster only the web pods are duplicated, and only during the observation window; databases are shared (safe thanks to expand/contract and N-1 compatibility); the audit trail is one change record with two events (the switch and, if needed, the switch back). What is expensive and hard to audit is blue/green across clouds or providers with a shared database, rejected in [ADR-0012](ADR-0012-availability-layers.md) and still rejected.
 
 ## Alternatives considered
-- Canary for every release: needs telemetry maturity we will not have in quarter 1.
-- Recreate deployments: downtime.
-- Database undo scripts: paid in Flyway and unreliable for data.
-- Blue/green for everything: doubles capacity and ceremony for low-risk changes.
+- **Rolling update for the public web:** rejected. Users reach the new version before it is verified in production, and rollback is another rollout (minutes, under load), not a switch.
+- **Canary: not adopted.** Reading a 5 percent signal needs sustained traffic volume per route and automated analysis tooling (for example Argo Rollouts or Flagger). It also needs several traffic steps that the provider would have to operate and approve one by one, which multiplies change records with a provider that is already the bottleneck. Future option only if traffic and telemetry maturity justify it.
+- **Recreate deployments:** downtime.
+- **Database undo scripts:** paid in Flyway and unreliable for data.
 
 ## Consequences
-Positive: instant rollback for risky releases, simple default. Negative: expand/contract discipline slows schema changes; blue and green share databases so compatibility must be tested in CI. Follow-up: rollback runbook rehearsed in staging.
+Positive: verification before any user traffic, instant rollback, one strategy and one change record per release. Negative: temporary duplicate web capacity; expand/contract discipline slows schema changes; blue and green share databases so compatibility must be tested in CI. Follow-up: rollback runbook rehearsed in staging.
 
 ## Status
 Proposed.

@@ -17,7 +17,7 @@ Zero downtime is built in layers inside one cloud, not promised by a single mech
 ## The five layers
 
 1. **Migration:** strangler fig at Front Door, per slice, reversible by route flip ([edge routing](edge-routing-and-coexistence.md)).
-2. **Releases:** blue/green inside AKS for high-risk releases; rolling update for the rest.
+2. **Releases:** blue/green with a single atomic switch inside AKS for every web release; Directus and the lead-worker use the Kubernetes rolling default.
 3. **Infrastructure failure:** AKS over 3 availability zones, zone-redundant PostgreSQL HA (failover 60 to 120 seconds, no data loss; Verified: external verification Q19), zone-redundant Redis, Front Door health probes.
 4. **Last resort:** static fallback origin in Blob as a lower-priority origin of the same group.
 5. **Rejected:** multi-cloud blue/green (below).
@@ -26,7 +26,7 @@ Zero downtime is built in layers inside one cloud, not promised by a single mech
 
 | Failure | Layer that absorbs it | User impact | Recovery |
 | --- | --- | --- | --- |
-| Bad web release | 2 (blue stays up) | None to brief | Weight back to blue, seconds |
+| Bad web release | 2 (blue stays up) | None to brief | Switch backend back to blue, seconds |
 | Bad migrated slice | 1 | Slice-specific | Route flip to WordPress via IaC, minutes |
 | Pod or node crash | 3 (replicas, PDB) | None | Kubernetes reschedules |
 | Zone outage | 3 | Possible seconds of errors | Other zones serve; DB failover 1 to 2 minutes |
@@ -39,15 +39,24 @@ Layer 4 does not help when the edge itself fails, which is the case P0; that ris
 
 ## Blue/green inside AKS
 
-- Two Deployments, `web-blue` and `web-green`, behind a Gateway API HTTPRoute with weighted backend refs.
-- Green is deployed and smoke-tested on an internal preview hostname (separate HTTPRoute rule).
-- Switch by weight: 0 to 100, or 10, 50, 100 for high-risk releases.
-- Blue stays up through the observation window; rollback is setting the weight back.
+- Two Deployments, `web-blue` and `web-green`; the production HTTPRoute has a single backendRef to the active color.
+- Green is deployed and verified on an internal preview hostname (separate HTTPRoute) with smoke tests and edge contract tests before any user traffic.
+- The release is one atomic switch of the backend from blue to green, approved once. No weights, no percentage steps.
+- Blue stays up through the observation window (for example 60 minutes); rollback is switching the backend back (seconds, no redeploy). Then blue is scaled to zero.
 - Both colors share the same databases, so migrations follow expand/contract and every release is N-1 compatible: version N works with the schema of N-1 and N+1 writers.
 
-## Rolling default (low-risk releases)
+## Why one strategy
 
-`maxUnavailable: 0`, `maxSurge: 25%`, startup and readiness probes, PodDisruptionBudget (`minAvailable` at least 1 of 2), `terminationGracePeriodSeconds` longer than in-flight requests, a `preStop` delay so the Gateway drains before SIGTERM, and graceful shutdown in Node.
+| Criterion | Rolling (web) | Blue/green single switch (chosen) | Canary (not adopted) |
+| --- | --- | --- | --- |
+| User exposure before verification | Yes, users hit new pods as they roll | None: verified on the preview host first | A share of users, by design |
+| Rollback speed | Another rollout, minutes under load | Switch back, seconds | Fast once analysis flags it |
+| Provider steps per release | One apply | One switch (plus the deploy of green) | Several traffic steps, each approved |
+| Audit events | One | Two (switch, and if needed switch back) | One per step plus rollbacks |
+| Extra cost | None | Duplicate web pods during the window only | Tooling plus partial duplication |
+| Telemetry needed | Basic | Smoke tests and basic health signals | Per-route volume and automated analysis (for example Argo Rollouts or Flagger) |
+
+Decision: blue/green with a single switch. Canary is a future option only if traffic and telemetry maturity justify it ([ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)). Directus and the lead-worker use the plain Kubernetes rolling update (`maxUnavailable: 0`, probes, PodDisruptionBudget, graceful shutdown): it is a platform default for workloads off the public request path, not a second release strategy.
 
 ## Probes
 

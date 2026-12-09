@@ -39,7 +39,7 @@ Owned by engineering, executed by the provider (and also by our external monitor
 | Security and SEO headers | Expected `Strict-Transport-Security`, no unexpected `X-Robots-Tag` on production, `noindex` on non-production |
 | Static assets and fonts | 200 with cache headers expected |
 | Health | Origin group probes healthy for both WordPress and AKS origins |
-| WAF behaviour | A harmless canary request that must be allowed; a known-bad canary that must be blocked or logged according to the mode |
+| WAF behaviour | A harmless probe request that must be allowed; a known-bad probe request that must be blocked or logged according to the mode |
 
 Output: pass or fail with the failing check named, written to a shared location. A failure after an edge change triggers the rollback decision at once (see the [P0 runbook](runbooks/p0-incident-runbook.md)).
 

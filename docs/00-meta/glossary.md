@@ -34,9 +34,9 @@ related: [META-conventions]
 | Outbox | Pattern: write the event in the same database transaction as the data, and publish it from a separate worker. |
 | Idempotency key | A client-supplied key that makes a repeated request produce one effect. |
 | DLQ | Dead-letter queue: where messages go after repeated processing failures. |
-| Blue/green | Two full environments; traffic switches from the old (blue) to the new (green). |
-| Canary | Release to a small share of traffic first, then widen if healthy. |
-| Rolling update | Replace instances gradually so capacity never drops to zero. |
+| Blue/green | Two full environments; traffic switches from the old (blue) to the new (green) in one atomic change. Our web release strategy (ADR-0009). |
+| Canary | Release to a small share of traffic first, then widen if healthy. Not adopted, see ADR-0009. |
+| Rolling update | Replace instances gradually so capacity never drops to zero. Used for Directus and the lead-worker as a platform default, not for the public web. |
 | Readiness probe | Kubernetes check that a pod can receive traffic. |
 | Liveness probe | Kubernetes check that a pod is alive; failing restarts it. |
 | Startup probe | Kubernetes check that slow-starting apps finished booting before other probes run. |

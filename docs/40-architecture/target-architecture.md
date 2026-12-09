@@ -38,7 +38,7 @@ flowchart TB
   FD -->|migrated slugs| GW
   FD -.->|failover| BLOB
   GW --> WEBB
-  GW -.->|weight 0 to 100| WEBG
+  GW -.->|one switch| WEBG
   WEBB --> CMS
   WEBG --> CMS
   WEBB --> REDIS
@@ -65,7 +65,7 @@ The boundary is organizational, not network: engineering owns what is in the pac
 | Azure Front Door + WAF | Single public entry, routing, TLS, WAF | Provider (config as our IaC) | Migrating without DNS cutover; one reversible switch per slice |
 | Legacy WordPress origin | Serves paths not yet migrated | Provider | Big-bang rewrite risk |
 | Static fallback origin (Blob) | Pre-rendered critical pages and static lead contact page | Shared | AKS origin outage must not blank the site |
-| AKS + Gateway API (Application Gateway for Containers) | Runtime, in-cluster routing and weights | Provider runs, engineering defines manifests | Blue/green and rolling updates; ingress-nginx is retired (Verified: external verification Q17) |
+| AKS + Gateway API (Application Gateway for Containers) | Runtime, in-cluster routing and the blue/green switch | Provider runs, engineering defines manifests | Blue/green single switch and rolling updates for non-web workloads; ingress-nginx is retired (Verified: external verification Q17) |
 | web (Next.js 16, blue and green Deployments) | Rendering, forms endpoint, revalidate endpoint | Engineering | Core Web Vitals and SEO regressions from plugins; instant release rollback |
 | cms (Directus 12) | Content model, editorial roles, flows, preview | Engineering | Slow, regression-prone structural changes; forms as content |
 | lead-worker (2 replicas) | Delivers outbox rows to the CRM with retries | Engineering | A CRM outage must never lose an accepted lead |

@@ -13,7 +13,8 @@ spec:
       protocol: HTTP
       allowedRoutes: {namespaces: {from: Same}}
 ---
-# Production traffic. Blue/green switch = change the two weights (see infra/k8s/README.md).
+# Production traffic. One backendRef to the active color. The release is ONE atomic switch of this
+# backend from blue to green (see infra/k8s/README.md). No weights, no traffic percentages.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -25,10 +26,11 @@ spec:
   rules:
     - matches: [{path: {type: PathPrefix, value: /}}]
       backendRefs:
-        - {name: web-blue, port: 80, weight: 100}
-        - {name: web-green, port: 80, weight: 0}
+        - {name: web-blue, port: 80}
+        # Alternative after the approved switch (the only change in a release; rollback is the reverse):
+        # - {name: web-green, port: 80}
 ---
-# Internal preview of green: always 100% green, used by smoke/ before any weight change.
+# Internal preview of green: always green, used by smoke/ and edge contract tests before the switch.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -40,5 +42,5 @@ spec:
   rules:
     - matches: [{path: {type: PathPrefix, value: /}}]
       backendRefs:
-        - {name: web-green, port: 80, weight: 100}
+        - {name: web-green, port: 80}
 # Directus (cms) has deliberately NO route here: the admin UI is not exposed publicly.

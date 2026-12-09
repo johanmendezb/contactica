@@ -79,7 +79,7 @@ flowchart TD
   O -->|AKS origin unhealthy| OR{Our last release<br/>within window?}
   O -->|origin healthy, edge returns errors| ED
   O -->|app errors only| AP[App suspected]
-  OR -->|yes| RB[Roll back app:<br/>weight flip to blue]
+  OR -->|yes| RB[Roll back app:<br/>switch backend back to blue]
   OR -->|no| PL[Provider platform issue:<br/>escalate, fallback origin takes over]
   AP --> L{Only lead submissions fail?}
   L -->|CRM errors, outbox growing| CR[CRM suspected:<br/>leads safe in outbox,<br/>raise P1, inform client]

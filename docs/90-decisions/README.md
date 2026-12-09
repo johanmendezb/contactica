@@ -38,3 +38,4 @@ Architecture decision records. One ADR per decision, immutable once current exce
 | [ADR-0010](ADR-0010-third-party-scripts-and-consent.md) | Third-party scripts and consent | proposed |
 | [ADR-0011](ADR-0011-ai-agents-human-approval.md) | AI agents with human approval and deterministic gates | proposed |
 | [ADR-0012](ADR-0012-availability-layers.md) | Availability layers and zero-downtime strategy | proposed |
+| [ADR-0013](ADR-0013-ai-harness-hub-and-spoke.md) | AI harness with hub-and-spoke agents | proposed |

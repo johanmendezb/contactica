@@ -45,7 +45,7 @@ pipeline that hands a versioned delivery package to the infrastructure provider 
 
 <!-- index:start -->
 
-Total documents: 76
+Total documents: 78
 
 | Folder | Docs |
 | --- | --- |
@@ -53,19 +53,19 @@ Total documents: 76
 | [00-meta](00-meta/README.md) | 10 |
 | [10-product](10-product/README.md) | 6 |
 | [20-domain](20-domain/README.md) | 4 |
-| [30-team-and-ai](30-team-and-ai/README.md) | 4 |
+| [30-team-and-ai](30-team-and-ai/README.md) | 5 |
 | [40-architecture](40-architecture/README.md) | 8 |
 | [50-data](50-data/README.md) | 6 |
 | [60-specs](60-specs/README.md) | 4 |
 | [70-operations](70-operations/README.md) | 10 |
 | [80-quality](80-quality/README.md) | 4 |
-| [90-decisions](90-decisions/README.md) | 13 |
+| [90-decisions](90-decisions/README.md) | 14 |
 | [state](state/README.md) | 6 |
 
 | Status | Docs |
 | --- | --- |
 | current | 19 |
-| draft | 57 |
+| draft | 59 |
 
 | Id | Title | Status | Path |
 | --- | --- | --- | --- |
@@ -90,6 +90,7 @@ Total documents: 76
 | DOM-content-domain | Content domain | draft | [20-domain/content-domain.md](20-domain/content-domain.md) |
 | DOM-lead-lifecycle | Lead lifecycle | draft | [20-domain/lead-lifecycle.md](20-domain/lead-lifecycle.md) |
 | TEAM-folder-team-and-ai | Team and AI | draft | [30-team-and-ai/README.md](30-team-and-ai/README.md) |
+| TEAM-agent-harness | Agent topology and AI engineering harness | draft | [30-team-and-ai/agent-topology-and-harness.md](30-team-and-ai/agent-topology-and-harness.md) |
 | TEAM-ai-workflow | AI agent workflow | draft | [30-team-and-ai/ai-agent-workflow.md](30-team-and-ai/ai-agent-workflow.md) |
 | TEAM-human-approval | Human approval policy | draft | [30-team-and-ai/human-approval-policy.md](30-team-and-ai/human-approval-policy.md) |
 | TEAM-ownership | Team ownership model | draft | [30-team-and-ai/team-ownership.md](30-team-and-ai/team-ownership.md) |
@@ -137,6 +138,7 @@ Total documents: 76
 | ADR-0010-third-party-scripts-and-consent | ADR-0010: Third-party scripts and consent | draft | [90-decisions/ADR-0010-third-party-scripts-and-consent.md](90-decisions/ADR-0010-third-party-scripts-and-consent.md) |
 | ADR-0011-ai-agents-human-approval | ADR-0011: AI agents with human approval and deterministic gates | draft | [90-decisions/ADR-0011-ai-agents-human-approval.md](90-decisions/ADR-0011-ai-agents-human-approval.md) |
 | ADR-0012-availability-layers | Availability layers and zero-downtime strategy | draft | [90-decisions/ADR-0012-availability-layers.md](90-decisions/ADR-0012-availability-layers.md) |
+| ADR-0013-ai-harness-hub-and-spoke | ADR-0013: AI harness with hub-and-spoke agents | draft | [90-decisions/ADR-0013-ai-harness-hub-and-spoke.md](90-decisions/ADR-0013-ai-harness-hub-and-spoke.md) |
 | ADR-folder-decisions | Decisions (ADRs) | draft | [90-decisions/README.md](90-decisions/README.md) |
 | META-index | Documentation index | current | [README.md](README.md) |
 | STATE-backlog | BACKLOG | current | [state/BACKLOG.md](state/BACKLOG.md) |

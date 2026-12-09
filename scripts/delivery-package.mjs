@@ -177,7 +177,7 @@ const ROLLBACK = `# Rollback for {{release}}
 Previous known-good package: {{previousRelease}}. Blue serves the previous web digest ({{prevWebDigest}}).
 
 ## Application (seconds)
-1. Set the HTTPRoute weights back: blue 100, green 0 (see k8s/README.md for the patch command).
+1. Switch the HTTPRoute backend back to blue (one change, seconds, no redeploy; see k8s/README.md for the patch command). Blue is still running during the observation window.
 2. Run smoke/ against the site hostname and confirm it passes.
 3. cms or lead-worker: re-point the Deployment image to the digest in the previous package release.json, then wait for rollout.
 

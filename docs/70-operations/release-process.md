@@ -12,18 +12,18 @@ related: [OPS-delivery-package, OPS-ci-cd, OPS-edge-change-governance, OPS-raci,
 
 # Release process
 
-Case fact: every production release needs formal approval and coordination with the provider. Decision: we classify each release by risk, and the class decides the strategy, the approval depth and the observation window. Lead time for approval is an Assumption (about one week, open question 9 in the case analysis); the process below is designed so the approver can decide from the package alone.
+Case fact: every production release needs formal approval and coordination with the provider. Decision: every web release uses the same blue/green single switch (see [ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)); we classify each release by risk, and the class decides only the approval depth and the observation window. Lead time for approval is an Assumption (about one week, open question 9 in the case analysis); the process below is designed so the approver can decide from the package alone.
 
 ## Risk classes
 
-| Class | Examples | Strategy | Rollback | Extra verification |
+| Class | Examples | Strategy | Rollback | Observation window and verification |
 | --- | --- | --- | --- | --- |
-| Low | Content-model-neutral code fix, copy or style change, dependency patch, new block without schema change | Rolling update, `maxUnavailable: 0`, `maxSurge: 25%`, probes, PodDisruptionBudget, graceful shutdown | Previous ReplicaSet (previous digest) | Smoke and external checks |
-| High | New slice going live, lead pipeline change, expand migration, change to rendering or caching, new third-party script | Blue/green inside the cluster: green deployed and smoke-tested on the internal preview hostname, then weighted switch (0 to 100, or 10, 50, 100) with blue kept for the observation window | Weight flip back to blue; for a migrated slice, route flip back at the edge | Staging rehearsal including rollback; test lead through the real edge; longer observation |
+| Low | Content-model-neutral code fix, copy or style change, dependency patch, new block without schema change | Blue/green single switch: green verified on the internal preview hostname, then one atomic backend switch | Switch the backend back to blue, seconds, no redeploy | Short observation window (for example 30 minutes); smoke and external checks |
+| High | New slice going live, lead pipeline change, expand migration, change to rendering or caching, new third-party script | Same blue/green single switch; the class changes only the approvals and the window | Switch the backend back to blue; for a migrated slice, route flip back at the edge | Staging rehearsal including rollback; test lead through the real edge; longer observation window (for example 60 minutes or more) |
 | Edge change | Front Door route, rule set or WAF policy change (ours or the provider's) | Treated as a release under [edge change governance](edge-change-governance.md) | Redeploy the previous known-good IaC version | Edge contract test suite after the change, then again after propagation (WAF up to about 20 minutes; External verification Q16) |
 | Contract (database) | Dropping or tightening columns after expand | Its own release, only after no running version uses the old shape | Fix forward (no undo) | Verified by N-1 compatibility checks in CI |
 
-Decision: when in doubt, classify up. An expand migration is always High, even if the code change is tiny.
+Decision: Directus and the lead-worker use the plain Kubernetes rolling update (platform default, not a second release strategy; they are not on the public request path). When in doubt, classify up. An expand migration is always High, even if the code change is tiny.
 
 ## Change request with the provider
 
@@ -71,13 +71,13 @@ Emergency fixes may bypass the freeze only with the approvals above and the shor
 
 - [ ] Provider verifies signatures, applies in the fixed order (see [delivery package](delivery-package.md))
 - [ ] Smoke on green before any traffic
-- [ ] Traffic switch in steps for High; watch error rate, latency, lead acceptance after each step
+- [ ] One approved backend switch from blue to green; watch error rate, latency, lead acceptance through the window
 - [ ] A test lead submitted through the real edge and seen in the CRM or its sandbox
 - [ ] Any red signal: stop, roll back first, diagnose second
 
 ### After
 
-- [ ] Observation window completed with blue retained (High) or rollout complete (Low)
+- [ ] Observation window completed with blue retained, then blue scaled to zero
 - [ ] External synthetic checks and CWV field data show no regression
 - [ ] Outbox age and dead letters normal
 - [ ] Release note updated with approvals and result; package marked as known-good

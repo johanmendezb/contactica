@@ -21,5 +21,6 @@ Who owns what, how work is split across a lead, a Mid and a Junior, and how AI a
 ## Planned documents
 
 - [AI agent workflow](ai-agent-workflow.md)
+- [Agent topology and AI engineering harness](agent-topology-and-harness.md)
 - [Human approval policy](human-approval-policy.md)
 - [Team ownership model](team-ownership.md)

@@ -7,7 +7,7 @@ confidence: proposed
 sources: [AGENTS.md, docs/10-product/case-analysis.md, docs/90-decisions/ADR-0001-knowledge-architecture.md]
 verified_at: n/a
 updated: 2026-12-08
-related: [TEAM-human-approval, TEAM-ownership, ADR-0011-ai-agents-human-approval, ADR-0001-knowledge-architecture]
+related: [TEAM-agent-harness, TEAM-human-approval, TEAM-ownership, ADR-0011-ai-agents-human-approval, ADR-0001-knowledge-architecture]
 ---
 
 # AI agent workflow
@@ -87,5 +87,6 @@ Alt text and meta description suggestions inside Directus, as a button on the it
 
 ## Related
 
+- [Agent topology and AI engineering harness](agent-topology-and-harness.md): hub and spoke, commands, skills, hooks
 - [Team ownership model](team-ownership.md)
 - [Knowledge architecture ADR](../90-decisions/ADR-0001-knowledge-architecture.md)
