@@ -288,18 +288,34 @@ function newSlide(i, master = "CONTENT") {
 {
   const s = newSlide(10), d = D[10], c = T.s11;
   title(s, d.title);
-  label(s, c.dev, MX, 1.75, 5, C.teal);
-  fitImage(s, "agentsDev", MX, 2.05, 6.2, 0.8, { left: true, top: true });
-  label(s, c.gate, MX, 3.05, 8, C.teal);
-  fitImage(s, "agentsGate", MX, 3.35, CW, 0.9, { left: true, top: true });
-  // legend
-  s.addShape("rect", { x: MX, y: 4.5, w: 0.3, h: 0.22, fill: { color: C.amberTint }, line: { color: C.amber, width: 1.5 } });
-  txt(s, c.legend, { x: MX + 0.4, y: 4.47, w: 3, h: 0.3, fontSize: 12, color: C.muted, valign: "middle" });
-  chip(s, c.noProd, MX + 3.6, 4.45, 3.6, 0.35, { size: 12, fill: C.warnTint, line: C.warn, color: C.warn });
-  label(s, c.toolsTitle, MX, 4.95, 4);
-  const n = c.tools.length, g = 0.15, w = (CW - g * (n - 1)) / n;
-  c.tools.forEach((t, i) => chip(s, t, MX + i * (w + g), 5.25, w, 0.5, { size: 12, bold: false }));
-  txt(s, d.bullets.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < d.bullets.length - 1 } })), { x: MX, y: 5.9, w: CW, h: 0.95, fontSize: 14, paraSpaceAfter: 2 });
+  const bar = (_s, x, y, w, h, color) => s.addShape("rect", { x, y, w, h, fill: { color }, line: { color, width: 0 } });
+  const rows = [1.8, 2.6, 3.4], sh = 0.6, sw = 3.2, hx = 5.1, hw = 3.13;
+  // hub
+  s.addShape("roundRect", { x: hx, y: 1.8, w: hw, h: 2.2, rectRadius: 0.12, fill: { color: C.navy }, line: { color: C.navy, width: 1 } });
+  txt(s, c.hubLbl, { x: hx, y: 2.3, w: hw, h: 0.6, fontSize: 26, bold: true, color: C.white, align: "center", valign: "middle" });
+  txt(s, c.hubSub, { x: hx + 0.2, y: 2.95, w: hw - 0.4, h: 0.7, fontSize: 14, color: "CFE3EA", align: "center", valign: "top" });
+  // spokes: left 3, right 2 + on-demand
+  const left = c.spokes.slice(0, 3), right = c.spokes.slice(3);
+  left.forEach((t, i) => { bar(s, MX + sw, rows[i] + sh / 2 - 0.02, hx - MX - sw, 0.04, C.teal); chip(s, t, MX, rows[i], sw, sh, { size: 15 }); });
+  const rx = W - MX - sw;
+  right.forEach((t, i) => { bar(s, hx + hw, rows[i] + sh / 2 - 0.02, rx - hx - hw, 0.04, C.teal); chip(s, t, rx, rows[i], sw, sh, { size: 15 }); });
+  bar(s, hx + hw, rows[2] + sh / 2 - 0.02, rx - hx - hw, 0.04, C.amber);
+  s.addShape("roundRect", { x: rx, y: rows[2], w: sw, h: sh, rectRadius: 0.08, fill: { color: C.amberTint }, line: { color: C.amber, width: 1 } });
+  txt(s, c.onDemand + ": " + c.onDemandSub, { x: rx + 0.08, y: rows[2], w: sw - 0.16, h: sh, fontSize: 13, bold: true, color: "5C3D06", align: "center", valign: "middle" });
+  // 360 lifecycle band
+  label(s, c.lifeTitle, MX, 4.3, 4, C.teal);
+  const n = c.life.length, g = 0.12, w = (CW - g * (n - 1)) / n;
+  c.life.forEach((p, i) => {
+    const x = MX + i * (w + g);
+    s.addShape("roundRect", { x, y: 4.62, w, h: 0.8, rectRadius: 0.08, fill: { color: C.tint }, line: { color: C.teal, width: 1 } });
+    txt(s, p[0], { x: x + 0.05, y: 4.67, w: w - 0.1, h: 0.4, fontSize: 14, bold: true, color: C.navy, align: "center", valign: "middle" });
+    txt(s, p[1], { x: x + 0.05, y: 5.07, w: w - 0.1, h: 0.3, fontSize: 11, color: C.teal, align: "center", valign: "middle" });
+  });
+  // harness layers
+  label(s, c.layersTitle, MX, 5.6, 4, C.muted);
+  const m = c.layers.length, lw = (CW - g * (m - 1)) / m;
+  c.layers.forEach((t, i) => chip(s, t, MX + i * (lw + g), 5.9, lw, 0.42, { size: 12, bold: false, fill: i === m - 1 ? C.amberTint : C.grey, line: i === m - 1 ? C.amber : C.greyLine, color: i === m - 1 ? "5C3D06" : C.text }));
+  txt(s, d.bullets.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < d.bullets.length - 1 } })), { x: MX, y: 6.45, w: CW, h: 0.5, fontSize: 13, paraSpaceAfter: 1 });
 }
 
 // 12 roadmap

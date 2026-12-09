@@ -65,7 +65,7 @@ Versión simplificada (11 nodos máximo) de `docs/40-architecture/target-archite
 **Speaker notes**
 Esta es la arquitectura objetivo, deliberadamente pequeña. Todo entra por Azure Front Door con WAF, que decide qué origen responde cada ruta: WordPress para lo que aún no migramos, y Next.js para lo migrado. Next.js corre sobre Kubernetes en Azure, AKS, junto a Directus como CMS y un worker que entrega los leads al CRM. Son tres cargas de trabajo, nada de microservicios ni malla de servicios, porque un equipo de tres personas no puede sostener esa complejidad. PostgreSQL y Redis son servicios administrados fuera del clúster.
 
-Tres decisiones a destacar. Uno, las páginas se prerenderizan y se cachean, así que si Directus se cae, se detiene la edición pero no el sitio público. Dos, el CRM no está en el camino del visitante: el formulario escribe en nuestra base y un worker lo entrega después. Tres, la frontera con el proveedor es organizacional: nosotros entregamos un paquete versionado con imágenes inmutables, manifiestos y evidencia; el proveedor lo aplica con sus credenciales. Elegimos AKS por mérito técnico, por sus actualizaciones progresivas y reversión instantánea, y dejamos Azure Container Apps como alternativa si el proveedor no opera Kubernetes.
+Tres decisiones a destacar. Uno, las páginas se prerenderizan y se cachean, así que si Directus se cae, se detiene la edición pero no el sitio público. Dos, el CRM no está en el camino del visitante: el formulario escribe en nuestra base y un worker lo entrega después. Tres, la frontera con el proveedor es organizacional: nosotros entregamos un paquete versionado con imágenes inmutables, manifiestos y evidencia; el proveedor lo aplica con sus credenciales. Elegimos AKS por mérito técnico, porque permite verificar la versión nueva antes del tráfico y revertir en segundos, y dejamos Azure Container Apps como alternativa si el proveedor no opera Kubernetes.
 
 **Timing:** 2.5 min
 
@@ -88,7 +88,7 @@ Esta es la respuesta a la pregunta de migración y convivencia con cero tiempo d
 
 Cada rebanada tiene un ciclo: inventario de URLs, construcción, validación en una URL de previsualización comparando contra el original, el cambio de ruta como solicitud de cambio revisada, una ventana de observación y solo después retirar la ruta de WordPress. El retroceso es devolver la ruta a WordPress, y eso sale en minutos.
 
-Precisión: cero tiempo de inactividad es una propiedad del mecanismo, no una promesa absoluta. Se construye en capas: migración por rutas, despliegues blue/green dentro de AKS, tres zonas de disponibilidad, un respaldo estático y la cola de leads. Descartamos multi-nube porque la base de datos compartida seguiría siendo un punto único de falla y sumaría un segundo proveedor que coordinar. Condición: el proveedor debe gestionar estas rutas como código versionado; se lo pediré al final.
+Precisión: cero tiempo de inactividad es una propiedad del mecanismo, no una promesa absoluta. Se construye en capas: migración por rutas, despliegues blue/green dentro de AKS (un solo cambio, verificado antes del tráfico, reversa en segundos), tres zonas de disponibilidad, un respaldo estático y la cola de leads. Descartamos multi-nube porque la base de datos compartida seguiría siendo un punto único de falla y sumaría un segundo proveedor que coordinar. Condición: el proveedor debe gestionar estas rutas como código versionado; se lo pediré al final.
 
 **Timing:** 2.5 min
 
@@ -157,7 +157,7 @@ Esta es la respuesta al pilar de despliegue. Dado que el proveedor controla prod
 
 GitHub Actions valida todo de nuestro lado. En cada pull request, de forma bloqueante: tipos, pruebas unitarias y de integración con una base temporal, integridad del esquema con Directus y Flyway, pruebas de extremo a extremo de los recorridos críticos, accesibilidad, presupuestos de Lighthouse, el mapa de redirecciones y escaneos de secretos, dependencias y código. Al llegar a main se construye la imagen una sola vez, se escanea, se genera la lista de componentes y se firma. Luego se ensaya en staging exactamente esa imagen, incluyendo un ensayo de reversión.
 
-El resultado es un paquete versionado e inmutable: manifiestos con digests, migraciones, instantánea del esquema, pruebas de humo que el proveedor corre sin acceso a nuestro repositorio, pasos de reversión y un directorio de evidencia. Evidencia en lugar de confianza. Así reducimos bloqueos: el proveedor sabe qué cambia y cómo deshacerlo. El orden de aplicación es fijo: migraciones aditivas, nuevo despliegue verde, pruebas de humo, cambio gradual de tráfico, observación. Si algo falla, se vuelve al digest anterior. Las bases de datos solo avanzan; la reversión es la versión N-1 de la aplicación, compatible con el esquema ampliado.
+El resultado es un paquete versionado e inmutable: manifiestos con digests, migraciones, instantánea del esquema, pruebas de humo que el proveedor corre sin acceso a nuestro repositorio, pasos de reversión y un directorio de evidencia. Evidencia en lugar de confianza. Así reducimos bloqueos: el proveedor sabe qué cambia y cómo deshacerlo. El orden de aplicación es fijo: migraciones aditivas, nuevo despliegue verde, pruebas de humo, un solo cambio de tráfico, aprobado una vez, observación; el verde ya se verificó antes del tráfico y la reversa tarda segundos. Si algo falla, se vuelve al digest anterior. Las bases de datos solo avanzan; la reversión es la versión N-1 de la aplicación, compatible con el esquema ampliado.
 
 **Timing:** 3 min
 
@@ -233,24 +233,21 @@ Para no convertirme en cuello de botella con el Junior, el emparejamiento es int
 
 ---
 
-## 11. Los agentes de IA aconsejan y redactan; las puertas deterministas y las personas deciden
+## 11. La IA trabaja en un sistema: un hub que orquesta, especialistas acotados y puertas que deciden
 
 **On-slide text**
-- Agentes: planificador, constructor, revisor, pruebas, migración de contenido, auditoría SEO
-- Reglas en AGENTS.md, MCP de solo lectura, sin credenciales de producción
-- Decide CI y una persona aprueba; la IA nunca toca producción
+- Los especialistas nunca se hablan: todo pasa por el hub
+- CI decide y una persona aprueba; la IA nunca toca producción
 
 **Visual**
-Flujo simplificado (9 nodos) basado en `docs/30-team-and-ai/ai-agent-workflow.md`, sección "Dev loop": Tarea, Orquestador, Constructor, Revisor, Puertas de CI, Pull request, Aprobación humana, Paquete, Proveedor aplica. Marcar con candados las dos aprobaciones humanas. Lateral: lista de herramientas (Claude Code, acción de GitHub acotada, CodeRabbit asesor, Playwright MCP, MCP de solo lectura).
+Diagrama hub-and-spoke nativo: el hub (orquestador operado por la persona ingeniera) al centro; especialistas: planificador, constructor, revisor, verificador, guardián de documentos; a demanda: migración, SEO, incidente. Debajo, el ciclo 360 en siete chips con su comando (Planear /plan, Especificar /spec, Construir /build, Revisar /review, Verificar /verify, Documentar /docs-sync, Entregar /release-package) y las cinco capas del arnés: contexto, procedimiento, protecciones (hooks), verificación (puertas), aprobación humana. Fuente: `docs/30-team-and-ai/agent-topology-and-harness.md`.
 
 **Speaker notes**
-El caso da libertad total para proponer agentes de IA, y yo propongo usarlos, con disciplina. Es, además, el flujo con el que está construido este repositorio.
+El caso da libertad total para proponer agentes de IA, y propongo usarlos como un sistema, no como un chat. Hay un hub: una sesión orquestadora que opera una persona ingeniera. Reparte el trabajo a especialistas acotados: planificador, constructor, revisor, verificador y guardián de documentos, y a demanda migración de contenido, SEO e incidentes. Los especialistas nunca hablan entre sí: todo pasa por el hub, así hay una sola fuente de verdad y cada decisión queda auditada en un solo registro.
 
-Cómo se implementa. Un archivo AGENTS.md en la raíz reúne reglas, alcance y seguridad, y la carpeta de documentos es la memoria del proyecto, así que cada agente carga solo el contexto mínimo. Un orquestador planifica y revisa; los agentes constructores, revisores y verificadores corren con modelos fijados y más económicos, y cada instrucción lleva criterios medibles de éxito. En el repositorio, una acción de GitHub acotada puede abrir pull requests o reportes pero no hacer merge, y un revisor automático comenta como asesor, nunca como aprobador. Los MCP son de solo lectura: telemetría de la aplicación, incidencias, exportes de Search Console; y Playwright solo en entornos de prueba.
+El ciclo tiene siete pasos, cada uno con un comando: planear, especificar, construir, revisar, verificar, documentar y entregar. Los comandos y las habilidades codifican cómo trabaja el equipo, así que un cambio de esquema o una migración se hacen igual con cualquier persona. Los hooks bloquean antes del daño: secretos, producción, force push y edición de migraciones ya aplicadas. Las puertas deterministas, las mismas de CI, deciden si pasa; una persona aprueba. La IA nunca toca producción.
 
-Los agentes útiles: generación de pruebas desde criterios de aceptación, un agente de migración de contenido que propone el mapeo con muestreo humano, auditoría de SEO y accesibilidad después de cada rebanada, y en un incidente un analista con telemetría de solo lectura y un redactor de partes que una persona envía.
-
-Controles: sin credenciales de producción, datos personales redactados, reglas versionadas, y aprobación humana para merge, esquema y todo lo de producción. Quien decide pasar o fallar es CI, no el modelo.
+Este repositorio se construyó así. Para el Mid y el Junior significa el mismo contexto, el mismo procedimiento y las mismas puertas que el Líder: entregan con calidad sin depender de cómo redacten un prompt.
 
 **Timing:** 2 min
 

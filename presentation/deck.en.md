@@ -65,7 +65,7 @@ Simplified version (11 nodes at most) of `docs/40-architecture/target-architectu
 **Speaker notes**
 This is the target architecture, deliberately small. Everything enters through Azure Front Door with WAF, which decides which origin answers each route: WordPress for what we have not migrated yet, and Next.js for what we have. Next.js runs on Kubernetes in Azure, AKS, next to Directus as the CMS and a worker that delivers leads to the CRM. Three workloads, no microservices and no service mesh, because a three-person team cannot sustain that complexity. PostgreSQL and Redis are managed services outside the cluster.
 
-Three decisions to highlight. One, pages are pre-rendered and cached, so if Directus goes down, editing stops but the public site does not. Two, the CRM is not on the visitor's path: the form writes to our database and a worker delivers later. Three, the boundary with the provider is organizational: we deliver a versioned package with immutable images, manifests and evidence; the provider applies it with its own credentials. We chose AKS on technical merit, for its progressive rollouts and instant rollback, and we keep Azure Container Apps as the alternative if the provider does not operate Kubernetes.
+Three decisions to highlight. One, pages are pre-rendered and cached, so if Directus goes down, editing stops but the public site does not. Two, the CRM is not on the visitor's path: the form writes to our database and a worker delivers later. Three, the boundary with the provider is organizational: we deliver a versioned package with immutable images, manifests and evidence; the provider applies it with its own credentials. We chose AKS on technical merit, because it lets us verify the new version before traffic and roll back in seconds, and we keep Azure Container Apps as the alternative if the provider does not operate Kubernetes.
 
 **Timing:** 2.5 min
 
@@ -88,7 +88,7 @@ This answers the question on migration and coexistence with zero downtime. The t
 
 Each slice has a cycle: URL inventory, build, validation on a preview URL comparing against the original, the route change as a reviewed change request, an observation window, and only then retiring the WordPress route. Rollback is pointing the route back to WordPress, and that takes minutes.
 
-To be precise: zero downtime is a property of the mechanism, not an absolute promise. It is built in layers: route-by-route migration, blue/green releases inside AKS, three availability zones, a static fallback and the lead queue. We rejected multi-cloud because the shared database would remain a single point of failure and it would add a second provider to coordinate. One condition: the provider must manage these routes as versioned code; I will ask for that at the end.
+To be precise: zero downtime is a property of the mechanism, not an absolute promise. It is built in layers: route-by-route migration, blue/green releases inside AKS (one switch, verified before traffic, rollback in seconds), three availability zones, a static fallback and the lead queue. We rejected multi-cloud because the shared database would remain a single point of failure and it would add a second provider to coordinate. One condition: the provider must manage these routes as versioned code; I will ask for that at the end.
 
 **Timing:** 2.5 min
 
@@ -157,7 +157,7 @@ This is the answer to the deployment pillar. Since the provider controls product
 
 GitHub Actions validates everything on our side. On every pull request, as blocking gates: types, unit tests and integration tests with a temporary database, schema integrity with Directus and Flyway, end-to-end tests of the critical journeys, accessibility, Lighthouse budgets, the redirect map, and scans for secrets, dependencies and code. When it reaches main, the image is built once, scanned, a bill of materials is generated and it is signed. Then exactly that image is rehearsed in staging, including a rollback rehearsal.
 
-The result is a versioned, immutable package: manifests with digests, migrations, schema snapshot, smoke tests the provider runs without access to our repository, rollback steps and an evidence directory. Evidence instead of trust. That is how we reduce blockers: the provider knows what changes and how to undo it. The order of application is fixed: additive migrations, new green deployment, smoke tests, gradual traffic switch, observation. If something fails, we return to the previous digest. Databases only move forward; rollback is app version N-1, compatible with the expanded schema.
+The result is a versioned, immutable package: manifests with digests, migrations, schema snapshot, smoke tests the provider runs without access to our repository, rollback steps and an evidence directory. Evidence instead of trust. That is how we reduce blockers: the provider knows what changes and how to undo it. The order of application is fixed: additive migrations, new green deployment, smoke tests, one traffic switch, approved once, observation; green was verified before traffic and rollback takes seconds. If something fails, we return to the previous digest. Databases only move forward; rollback is app version N-1, compatible with the expanded schema.
 
 **Timing:** 3 min
 
@@ -233,24 +233,21 @@ To avoid becoming a bottleneck with the Junior, pairing is intentional and limit
 
 ---
 
-## 11. AI agents advise and draft; deterministic gates and people decide
+## 11. AI works as a system: a hub that orchestrates, bounded specialists and gates that decide
 
 **On-slide text**
-- Agents: planner, builder, reviewer, tests, content migration, SEO audit
-- Rules in AGENTS.md, read-only MCPs, no production credentials
+- Specialists never talk to each other: everything goes through the hub
 - CI decides and a person approves; AI never touches production
 
 **Visual**
-Simplified flow (9 nodes) based on `docs/30-team-and-ai/ai-agent-workflow.md`, section "Dev loop": Task, Orchestrator, Builder, Reviewer, CI gates, Pull request, Human approval, Package, Provider applies. Mark the two human approvals with locks. Side list of tools (Claude Code, scoped GitHub Action, advisory CodeRabbit, Playwright MCP, read-only MCPs).
+Native hub-and-spoke diagram: the hub (orchestrator run by the engineer) in the center; specialists: planner, builder, reviewer, verifier, docs-keeper; on demand: migration, SEO, incident. Below, the 360 lifecycle as seven chips with their command (Plan /plan, Specify /spec, Build /build, Review /review, Verify /verify, Document /docs-sync, Deliver /release-package) and the five harness layers: context, procedure, guardrails (hooks), verification (gates), human approval. Source: `docs/30-team-and-ai/agent-topology-and-harness.md`.
 
 **Speaker notes**
-The case gives total freedom to propose AI agents, and I propose using them, with discipline. It is also the workflow this repository is built with.
+The case gives total freedom to propose AI agents, and I propose using them as a system, not as a chat. There is a hub: an orchestrator session run by an engineer. It hands work to bounded specialists: planner, builder, reviewer, verifier and docs-keeper, and on demand content migration, SEO and incidents. The specialists never talk to each other: everything goes through the hub, so there is one source of truth and every decision is audited in a single record.
 
-How it is implemented. An AGENTS.md file at the root gathers rules, scope and security, and the docs folder is the project memory, so each agent loads only the minimum context. An orchestrator plans and reviews; builder, reviewer and verifier agents run on pinned, cheaper models, and each instruction carries measurable success criteria. In the repository, a scoped GitHub Action can open pull requests or reports but cannot merge, and an automated reviewer comments as an advisor, never as an approver. The MCPs are read-only: application telemetry, issues, Search Console exports; and Playwright only in test environments.
+The lifecycle has seven steps, each with a command: plan, specify, build, review, verify, document and deliver. Commands and skills encode how the team works, so a schema change or a migration is done the same way by anyone. Hooks block before damage: secrets, production, force push and edits to migrations already applied. Deterministic gates, the same ones as CI, decide whether it passes; a person approves. AI never touches production.
 
-The useful agents: test generation from acceptance criteria, a content migration agent that proposes the mapping with human sampling, SEO and accessibility audits after each slice, and during an incident an analyst with read-only telemetry and an update drafter that a person sends.
-
-Controls: no production credentials, personal data redacted, versioned rules, and human approval for merge, schema and anything touching production. CI decides pass or fail, not the model.
+This repository was built this way. For the Mid and the Junior it means the same context, the same procedure and the same gates as the Lead: they deliver with quality without depending on how well they phrase a prompt.
 
 **Timing:** 2 min
 

@@ -18,7 +18,7 @@ export const S = {
       ["Previsualización", "Modo borrador", "El editor ve antes de publicar"] ],
       chain: ["Inventario de URLs", "Mapa 301", "Metadatos", "Sitemap por sitio", "JSON-LD", "Presupuesto de rendimiento"] },
     s6: { left: "Contenido (Directus): 8 entidades", right: "Leads (base aparte): 3 tablas", states: ["pending_delivery", "failed_retrying", "delivered", "dead_letter"], statesLbl: "Estados del lead" },
-    s7: { orderTitle: "Orden de aplicación fijo", order: ["Migraciones aditivas", "Nuevo despliegue verde", "Pruebas de humo", "Cambio gradual de tráfico", "Observación"], rollback: "Si falla: vuelve al digest anterior" },
+    s7: { orderTitle: "Orden de aplicación fijo", order: ["Migraciones aditivas", "Nuevo despliegue verde", "Pruebas de humo", "Un solo cambio de tráfico", "Observación"], rollback: "Si falla: reversa en segundos al azul" },
     s8: { steps: [
       ["Enviar un lead", "202 aceptado"], ["CRM en modo caído", "el CRM responde error"], ["Enviar otro lead", "sigue aceptado"], ["Consultar la base", "failed_retrying"], ["CRM de vuelta", "el worker reintenta"], ["Entregado una sola vez", "sin duplicados"], ["Paquete de entrega", "release.json"] ],
       inside: "Lo que ocurre por dentro", planB: "Plan B: salida grabada", planBsub: "capturas y salida de terminal de cada paso" },
@@ -35,7 +35,7 @@ export const S = {
       { who: "Junior", owns: ["Biblioteca de bloques", "Metadatos y datos estructurados", "Accesibilidad", "Informes de validación"], decides: "Detalle interno de componentes" } ],
       ownsLbl: "Dueño de", decLbl: "Decide solo", pairTitle: "Se hace en pareja",
       pairs: [["Mapa 301 de cada rebanada", "Mid + Líder"], ["Migraciones de esquema", "Líder + autor"], ["Formulario y adaptador al CRM", "Líder + autor"], ["Pruebas de contrato del borde", "Líder + enlace"]] },
-    s11: { dev: "Agentes redactan", gate: "CI decide, personas aprueban", tools: ["Claude Code", "Acción de GitHub acotada", "CodeRabbit (asesor)", "Playwright MCP (pruebas)", "MCP de solo lectura"], toolsTitle: "Herramientas", legend: "Aprobación humana", noProd: "Sin credenciales de producción" },
+    s11: { hubLbl: "Hub", hubSub: "Orquestador, lo opera la persona ingeniera", spokes: ["Planificador", "Constructor", "Revisor", "Verificador", "Guardián de documentos"], onDemand: "A demanda", onDemandSub: "Migración, SEO, incidente", lifeTitle: "Ciclo 360", life: [["Planear", "/plan"], ["Especificar", "/spec"], ["Construir", "/build"], ["Revisar", "/review"], ["Verificar", "/verify"], ["Documentar", "/docs-sync"], ["Entregar", "/release-package"]], layersTitle: "Arnés", layers: ["Contexto", "Procedimiento", "Protecciones (hooks)", "Verificación (puertas)", "Aprobación humana"] },
     s12: { phases: [
       ["Descubrimiento", "Sem. 1-2", 2, "Decisiones, accesos, líneas base"],
       ["Base", "Sem. 3-4", 2, "Pipeline, paquete ensayado, modelo de contenido"],
@@ -63,7 +63,7 @@ export const S = {
       ["Preview", "Draft mode", "Editors see it before publishing"] ],
       chain: ["URL inventory", "301 map", "Metadata", "Sitemap per site", "JSON-LD", "Performance budget"] },
     s6: { left: "Content (Directus): 8 entities", right: "Leads (separate database): 3 tables", states: ["pending_delivery", "failed_retrying", "delivered", "dead_letter"], statesLbl: "Lead states" },
-    s7: { orderTitle: "Fixed apply order", order: ["Additive migrations", "New green deployment", "Smoke tests", "Gradual traffic shift", "Observation"], rollback: "If it fails: back to the previous digest" },
+    s7: { orderTitle: "Fixed apply order", order: ["Additive migrations", "New green deployment", "Smoke tests", "One traffic switch", "Observation"], rollback: "If it fails: back to blue in seconds" },
     s8: { steps: [
       ["Submit a lead", "202 accepted"], ["CRM in down mode", "the CRM returns errors"], ["Submit another lead", "still accepted"], ["Query the database", "failed_retrying"], ["CRM back up", "the worker retries"], ["Delivered once", "no duplicates"], ["Delivery package", "release.json"] ],
       inside: "What happens inside", planB: "Plan B: recorded output", planBsub: "screenshots and terminal output of each step" },
@@ -80,7 +80,7 @@ export const S = {
       { who: "Junior", owns: ["Block library", "Metadata and structured data", "Accessibility", "Validation reports"], decides: "Component internals" } ],
       ownsLbl: "Owns", decLbl: "Decides alone", pairTitle: "Done in pairs",
       pairs: [["301 map of each slice", "Mid + Lead"], ["Schema migrations", "Lead + author"], ["Form and CRM adapter", "Lead + author"], ["Edge contract tests", "Lead + liaison"]] },
-    s11: { dev: "Agents draft", gate: "CI decides, people approve", tools: ["Claude Code", "Scoped GitHub action", "CodeRabbit (advisory)", "Playwright MCP (tests)", "Read-only MCPs"], toolsTitle: "Tools", legend: "Human approval", noProd: "No production credentials" },
+    s11: { hubLbl: "Hub", hubSub: "Orchestrator, run by the engineer", spokes: ["Planner", "Builder", "Reviewer", "Verifier", "Docs-keeper"], onDemand: "On demand", onDemandSub: "Migration, SEO, incident", lifeTitle: "360 lifecycle", life: [["Plan", "/plan"], ["Specify", "/spec"], ["Build", "/build"], ["Review", "/review"], ["Verify", "/verify"], ["Document", "/docs-sync"], ["Deliver", "/release-package"]], layersTitle: "Harness", layers: ["Context", "Procedure", "Guardrails (hooks)", "Verification (gates)", "Human approval"] },
     s12: { phases: [
       ["Discovery", "Wk 1-2", 2, "Decisions, access, baselines"],
       ["Foundation", "Wk 3-4", 2, "Pipeline, rehearsed package, content model"],
