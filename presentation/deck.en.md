@@ -146,12 +146,11 @@ On the right, the leads, in another database. The reason is twofold: nobody else
 
 **On-slide text**
 - We validate quality, schema, security and performance before handoff
-- One image, built once, identified by digest
 - The provider applies; we never hold production credentials
 - Deploy is not release: feature flags, off without a deploy
 
 **Visual**
-Simplified version (6 nodes) of `docs/70-operations/ci-cd-pipeline.md` ("The diagram"): 1 Pull request with blocking gates (tests, schema, accessibility, Lighthouse, 301 map, secrets and dependencies), 2 Build once and sign, 3 Staging rehearsal with rollback, 4 Delivery package with evidence, 5 Approval, 6 The provider applies and we verify with external checks. Return arrow: "failure: previous digest". Package content reference: `docs/70-operations/delivery-package.md`, section "Layout".
+Simplified version (6 nodes) of `docs/70-operations/ci-cd-pipeline.md` ("The diagram"): 1 Pull request with blocking gates (tests, schema, accessibility, Lighthouse, 301 map, secrets and dependencies), 2 Build once and sign, 3 Staging rehearsal with rollback, 4 Delivery package with evidence, 5 Approval, 6 The provider applies and we verify with external checks. Return arrow: "failure: previous digest". Below the pipeline, a compact 4-row matrix of release classes (standard, low-risk patch, hotfix, high-uncertainty feature with flags): strategy, rollback, provider steps. Source: `docs/70-operations/release-process.md`, "Release classes". Package content reference: `docs/70-operations/delivery-package.md`, section "Layout".
 
 **Speaker notes**
 This is the answer to the deployment pillar. Since the provider controls production, our job is to hand over something so well verified that applying it is routine, not a bet.
@@ -159,6 +158,12 @@ This is the answer to the deployment pillar. Since the provider controls product
 GitHub Actions validates everything on our side. On every pull request, as blocking gates: types, unit tests and integration tests with a temporary database, schema integrity with Directus and Flyway, end-to-end tests of the critical journeys, accessibility, Lighthouse budgets, the redirect map, and scans for secrets, dependencies and code. When it reaches main, the image is built once, scanned, a bill of materials is generated and it is signed. Then exactly that image is rehearsed in staging, including a rollback rehearsal.
 
 The result is a versioned, immutable package: manifests with digests, migrations, schema snapshot, smoke tests the provider runs without access to our repository, rollback steps and an evidence directory. Evidence instead of trust. That is how we reduce blockers: the provider knows what changes and how to undo it. The order of application is fixed: additive migrations, new green deployment, smoke tests, one traffic switch, approved once, observation; green was verified before traffic and rollback takes seconds. If something fails, we return to the previous digest. Databases only move forward; rollback is app version N-1, compatible with the expanded schema.
+
+One image, built once, identified by digest: what we test is what runs.
+
+The strategy depends on the release class, declared in the package and approved in the change request. Standard, the default: blue/green with one switch, verified on a preview hostname before any user traffic, rollback in seconds. Low-risk patch, such as copy, style or a minor dependency patch: a rolling update of the active color, cheaper and faster, with rollback in minutes; CI rejects the class if the diff touches migrations, flags, the CMS snapshot or the contracts. Hotfix during a P0 or P1: the same blue/green, expedited, with smoke tests on the preview only and a short window. High-uncertainty feature, such as the quote simulator or a wallet: deployed dark with the flag off, then exposed to internal users, 5%, 25% and 100%; rollback is turning the flag off, with no deploy and no provider step.
+
+That is a feature-level canary: every percentage step is ours, audited per feature. An infrastructure canary, a weighted traffic split, is not adopted in the first quarter: every percentage step would be a provider change and an approval, and it needs sustained traffic per route and automated analysis. Schema changes go as expand and contract across releases; edge changes follow edge governance.
 
 Deploy is not release. New or risky features ship behind a feature flag that we turn off in production without a deploy or a provider ticket, using a narrow role agreed in the RACI, with every toggle audited. Each flag declares up front what happens when it is off: a new quote simulator or a wallet integration needs special handling, so it is designed for that before go-live. Blue/green reverts a deploy; a flag turns off one feature afterwards.
 

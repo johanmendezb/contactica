@@ -45,3 +45,4 @@ related: [META-conventions]
 | M2A | Directus many-to-any relation, used to build ordered page blocks. |
 | Schema snapshot | Exported Directus schema file kept in git and applied across environments. |
 | P0 | Highest-severity incident: critical service down or data at risk, all hands. |
+| Release class | Deployment strategy per type of release (standard, low-risk-patch, hotfix, high-uncertainty-feature, schema-change, edge-change, cms-worker), declared in `release.json` and approved in the change request. |

@@ -6,7 +6,7 @@ status: draft
 confidence: proposed
 sources: [docs/10-product/case-analysis.md, docs/40-architecture/external-verification.md]
 verified_at: n/a
-updated: 2026-12-08
+updated: 2026-12-09
 related: [OPS-ci-cd, OPS-release-process, OPS-environments, OPS-raci, ADR-0008-ci-github-actions-delivery-package, ARCH-availability]
 ---
 
@@ -43,12 +43,12 @@ delivery-package-<version>/
 
 | Item | Content | Notes |
 | --- | --- | --- |
-| `release.json` | Package version, git SHA, build time, image references by digest (web, cms, lead-worker), Flyway version, Directus version, previous release version, migration list with checksums, risk class, package file checksums | One source for the provider's change record |
+| `release.json` | Package version, git SHA, build time, image references by digest (web, cms, lead-worker), Flyway version, Directus version, previous release version, migration list with checksums, risk class, `release_class` (default `standard`) and `incident_id` for a hotfix, package file checksums | One source for the provider's change record |
 | `k8s/` | Manifests for web (blue and green Deployments), cms, lead-worker, HTTPRoute with a single backendRef, probes, PodDisruptionBudgets, network policies. Secrets are references to Key Vault via workload identity, never values | Environment values are a separate overlay owned by the provider |
 | `directus/` | Snapshot covers the data model only; permissions, policies and flows are in the bootstrap script, applied through the Directus API | Position P4; Directus and Flyway use separate databases |
 | `flyway/` | Only new migrations since the previous release, plus the full history for validation. Forward-only (Flyway undo is a paid edition; External verification Q22) | Expand now, contract in a later release |
 | `smoke/` | A runner with plain configuration (base URL, preview hostname, test lead identity) that the provider executes against green before switching traffic | Must run with no access to our repo |
-| `ROLLBACK.md` | App: re-point to the previous digests. Database: no undo; the previous app version is N-1 compatible with the expanded schema; a fix-forward path is written per migration. Edge: redeploy the previous IaC version | Rehearsed in staging |
+| `ROLLBACK.md` | Rendered per release class (the generator takes `--release-class`, default `standard`, and rejects unknown values): switch back to blue for `standard`, `hotfix` and `schema-change`; `kubectl rollout undo` for `low-risk-patch` and `cms-worker`; flag off first for `high-uncertainty-feature`; previous IaC for `edge-change`. App: re-point to the previous digests. Database: no undo; the previous app version is N-1 compatible with the expanded schema; a fix-forward path is written per migration. Edge: redeploy the previous IaC version | Rehearsed in staging |
 | `RELEASE-NOTE.md` | Release note template (see [templates](../00-meta/templates/release-note.md)), including approvals | |
 | `evidence/` | Output of every blocking gate in the [pipeline](ci-cd-pipeline.md) | Evidence replaces trust |
 
@@ -79,7 +79,7 @@ The order is fixed. It is the same in staging and production.
 | 6 | Observe for the agreed window with blue still running; we run the external checks and a test lead | Window ends clean |
 | 7 | Retire blue. Contract migrations (drop or tighten) are included only in a **later** release, after the previous app version is gone | Separate release, separate approval |
 
-Rollback at steps 3 to 6 is switching the backend back to blue (seconds, no redeploy), which is instant because blue is still running and shares the same databases (safe because of expand/contract; see [availability](../40-architecture/availability-and-zero-downtime.md)). Every web release follows this same order; the risk class changes only the observation window and the approvals. Directus and the lead-worker use the plain Kubernetes rolling update (platform default).
+Rollback at steps 3 to 6 is switching the backend back to blue (seconds, no redeploy), which is instant because blue is still running and shares the same databases (safe because of expand/contract; see [availability](../40-architecture/availability-and-zero-downtime.md)). The order above is the `standard` class and also the base of `hotfix` (expedited: preview-only smoke, short window) and `high-uncertainty-feature` (feature OFF, then flag steps). A `low-risk-patch` replaces steps 3 to 5 with a rolling update of the active color. The class is declared in `release.json` and checked in CI by `scripts/check-release-class.mjs` (see [release process](release-process.md)). Directus and the lead-worker use the plain Kubernetes rolling update (platform default).
 
 ## Acceptance criteria
 

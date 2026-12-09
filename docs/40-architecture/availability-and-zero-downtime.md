@@ -6,7 +6,7 @@ status: draft
 confidence: proposed
 sources: [docs/10-product/case-analysis.md, docs/40-architecture/external-verification.md]
 verified_at: n/a
-updated: 2026-12-08
+updated: 2026-12-09
 related: [ARCH-target-architecture, ARCH-edge-routing, ADR-0012-availability-layers, ADR-0009-release-strategy-and-rollback]
 ---
 
@@ -17,7 +17,7 @@ Zero downtime is built in layers inside one cloud, not promised by a single mech
 ## The five layers
 
 1. **Migration:** strangler fig at Front Door, per slice, reversible by route flip ([edge routing](edge-routing-and-coexistence.md)).
-2. **Releases:** blue/green with a single atomic switch inside AKS for every web release; Directus and the lead-worker use the Kubernetes rolling default.
+2. **Releases:** blue/green with a single atomic switch inside AKS as the default for web releases, with the strategy chosen by release class (below); Directus and the lead-worker use the Kubernetes rolling default.
 3. **Infrastructure failure:** AKS over 3 availability zones, zone-redundant PostgreSQL HA (failover 60 to 120 seconds, no data loss; Verified: external verification Q19), zone-redundant Redis, Front Door health probes.
 4. **Last resort:** static fallback origin in Blob as a lower-priority origin of the same group.
 5. **Rejected:** multi-cloud blue/green (below).
@@ -45,7 +45,7 @@ Layer 4 does not help when the edge itself fails, which is the case P0; that ris
 - Blue stays up through the observation window (for example 60 minutes); rollback is switching the backend back (seconds, no redeploy). Then blue is scaled to zero.
 - Both colors share the same databases, so migrations follow expand/contract and every release is N-1 compatible: version N works with the schema of N-1 and N+1 writers.
 
-## Why one strategy
+## Default strategy and release classes
 
 | Criterion | Rolling (web) | Blue/green single switch (chosen) | Canary (not adopted) |
 | --- | --- | --- | --- |
@@ -56,7 +56,23 @@ Layer 4 does not help when the edge itself fails, which is the case P0; that ris
 | Extra cost | None | Duplicate web pods during the window only | Tooling plus partial duplication |
 | Telemetry needed | Basic | Smoke tests and basic health signals | Per-route volume and automated analysis (for example Argo Rollouts or Flagger) |
 
-Decision: blue/green with a single switch. Canary is a future option only if traffic and telemetry maturity justify it ([ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)). Directus and the lead-worker use the plain Kubernetes rolling update (`maxUnavailable: 0`, probes, PodDisruptionBudget, graceful shutdown): it is a platform default for workloads off the public request path, not a second release strategy.
+Decision: blue/green with a single switch is the default. Canary at the infrastructure level is a future option only if traffic and telemetry maturity justify it ([ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)). Directus and the lead-worker use the plain Kubernetes rolling update (`maxUnavailable: 0`, probes, PodDisruptionBudget, graceful shutdown): it is a platform default for workloads off the public request path, not a second release strategy.
+
+### Release class matrix
+
+The strategy is chosen by the release class declared in the delivery package and approved in the change request ([ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md), [release process](../70-operations/release-process.md)):
+
+| Class | Examples | Strategy | Rollback | Provider steps |
+| --- | --- | --- | --- | --- |
+| `standard` (default) | New feature, dependency upgrade | Blue/green single switch, verified via the preview hostname before traffic | Switch back to blue, seconds | 1 change |
+| `low-risk-patch` | Copy or style change, minor dependency patch. No schema change, no flag change, no behavior change, proven by gates (contract tests unchanged, no migration files, no `flags.yaml` diff) | Rolling update of the active color (`maxUnavailable: 0`, `maxSurge: 25%`) | `kubectl rollout undo`, minutes | 1 change, cheaper and faster |
+| `hotfix` | Fix during a P0 or P1 | Expedited blue/green: smoke tests on the preview host only, short observation window | Switch back to blue, seconds (in case the fix is wrong) | 1 change with emergency approval |
+| `high-uncertainty-feature` | New quote simulator, wallet or payment integration | Blue/green deploy with the feature OFF (dark), then progressive exposure by feature flag: internal users, 5%, 25%, 100% (OpenFeature targeting, App Configuration percentage filter) | Turn the flag off, no deploy | 0 to progress: we control exposure |
+| `schema-change` | Add or rename a column | Expand/contract across releases, each release `standard` | Deploy the N-1 compatible version | Per class |
+| `edge-change` (provider) | WAF or CDN rule | Detection mode first, plus edge contract tests | Redeploy the previous IaC version | Provider |
+| `cms-worker` | Any change to Directus or the lead-worker | Rolling update (platform default) | `kubectl rollout undo` | 1 change |
+
+Feature-level canary (flag percentages) gives progressive exposure that we control, per feature and audited. Infrastructure canary (weighted traffic split) stays not adopted in quarter 1: every percentage step would be a provider change and approval. Adoption criteria for later: sustained traffic per route, mature telemetry and automated analysis (Argo Rollouts or Flagger).
 
 ## Probes
 

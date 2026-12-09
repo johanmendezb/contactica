@@ -146,12 +146,11 @@ A la derecha, los leads, en otra base. La razón es doble: nadie más toca los d
 
 **On-slide text**
 - Validamos calidad, esquema, seguridad y rendimiento antes de la entrega
-- Una imagen, construida una vez, identificada por digest
 - El proveedor aplica; nosotros nunca tenemos credenciales de producción
 - Desplegar no es liberar: feature flags con apagado sin deploy
 
 **Visual**
-Versión simplificada (6 nodos) de `docs/70-operations/ci-cd-pipeline.md` (diagrama "The diagram"): 1 Pull request con puertas bloqueantes (pruebas, esquema, accesibilidad, Lighthouse, mapa 301, secretos y dependencias), 2 Construir una vez y firmar, 3 Ensayo en staging con reversión, 4 Paquete de entrega con evidencia, 5 Aprobación, 6 El proveedor aplica y verificamos con chequeos externos. Flecha de retorno: "falla: digest anterior". Referencia de contenido del paquete: `docs/70-operations/delivery-package.md`, sección "Layout".
+Versión simplificada (6 nodos) de `docs/70-operations/ci-cd-pipeline.md` (diagrama "The diagram"): 1 Pull request con puertas bloqueantes (pruebas, esquema, accesibilidad, Lighthouse, mapa 301, secretos y dependencias), 2 Construir una vez y firmar, 3 Ensayo en staging con reversión, 4 Paquete de entrega con evidencia, 5 Aprobación, 6 El proveedor aplica y verificamos con chequeos externos. Flecha de retorno: "falla: digest anterior". Debajo del pipeline, una matriz compacta de 4 filas de clases de release (estándar, parche de bajo riesgo, hotfix, función de alta incertidumbre con flags): estrategia, reversa, pasos del proveedor. Fuente: `docs/70-operations/release-process.md`, "Release classes". Referencia de contenido del paquete: `docs/70-operations/delivery-package.md`, sección "Layout".
 
 **Speaker notes**
 Esta es la respuesta al pilar de despliegue. Dado que el proveedor controla producción, nuestro trabajo es entregarle algo tan verificado que aplicarlo sea rutinario y no una apuesta.
@@ -159,6 +158,12 @@ Esta es la respuesta al pilar de despliegue. Dado que el proveedor controla prod
 GitHub Actions valida todo de nuestro lado. En cada pull request, de forma bloqueante: tipos, pruebas unitarias y de integración con una base temporal, integridad del esquema con Directus y Flyway, pruebas de extremo a extremo de los recorridos críticos, accesibilidad, presupuestos de Lighthouse, el mapa de redirecciones y escaneos de secretos, dependencias y código. Al llegar a main se construye la imagen una sola vez, se escanea, se genera la lista de componentes y se firma. Luego se ensaya en staging exactamente esa imagen, incluyendo un ensayo de reversión.
 
 El resultado es un paquete versionado e inmutable: manifiestos con digests, migraciones, instantánea del esquema, pruebas de humo que el proveedor corre sin acceso a nuestro repositorio, pasos de reversión y un directorio de evidencia. Evidencia en lugar de confianza. Así reducimos bloqueos: el proveedor sabe qué cambia y cómo deshacerlo. El orden de aplicación es fijo: migraciones aditivas, nuevo despliegue verde, pruebas de humo, un solo cambio de tráfico, aprobado una vez, observación; el verde ya se verificó antes del tráfico y la reversa tarda segundos. Si algo falla, se vuelve al digest anterior. Las bases de datos solo avanzan; la reversión es la versión N-1 de la aplicación, compatible con el esquema ampliado.
+
+Una imagen, construida una vez, identificada por digest: lo que probamos es lo que corre.
+
+La estrategia depende de la clase de release, declarada en el paquete y aprobada en la solicitud de cambio. Estándar, la predeterminada: blue/green con un solo cambio, verificado en un hostname de previsualización antes de cualquier tráfico de usuarios, reversa en segundos. Parche de bajo riesgo, como texto, estilos o un parche menor de dependencia: actualización gradual del color activo, más barata y rápida, con reversa en minutos; la integración continua rechaza la clase si el diff toca migraciones, flags, la instantánea del CMS o los contratos. Hotfix durante un P0 o P1: el mismo blue/green, exprés, con pruebas de humo solo en la previsualización y una ventana corta. Función de alta incertidumbre, como el simulador de cotización o una billetera: se despliega apagada y se expone a usuarios internos, 5 %, 25 % y 100 %; la reversa es apagar la flag, sin deploy ni paso del proveedor.
+
+Eso es un canario a nivel de función: cada escalón de porcentaje es nuestro y queda auditado por función. Un canario de infraestructura, con reparto ponderado de tráfico, no se adopta en el primer trimestre: cada escalón sería un cambio y una aprobación del proveedor, y exige tráfico sostenido por ruta y análisis automático. Los cambios de esquema van como expandir y contraer en varias releases; los del borde siguen la gobernanza del borde.
 
 Desplegar no es liberar. Lo nuevo o riesgoso sale detrás de una feature flag que apagamos en producción sin deploy ni ticket al proveedor, con un rol acotado acordado en el RACI y cada cambio auditado. Cada flag declara qué pasa al apagarse: un simulador de cotización o una billetera nueva necesitan manejo especial, y se diseñan para eso antes de salir. Blue/green revierte un despliegue; la flag apaga una sola función después.
 

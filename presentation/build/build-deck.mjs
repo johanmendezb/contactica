@@ -209,17 +209,18 @@ function newSlide(i, master = "CONTENT") {
 {
   const s = newSlide(6), d = D[6], c = T.s7;
   title(s, d.title);
-  fitImage(s, "cicd", MX, 1.65, CW, 2.3);
-  label(s, c.orderTitle, MX, 4.05, 6);
-  const n = c.order.length, gap = 0.3, w = (CW - gap * (n - 1)) / n, y = 4.4;
+  fitImage(s, "cicd", MX, 1.5, CW, 1.4);
+  label(s, c.orderTitle, MX, 2.95, 6);
+  const n = c.order.length, gap = 0.3, w = (CW - gap * (n - 1)) / n, y = 3.25;
   c.order.forEach((t, i) => {
     const x = MX + i * (w + gap);
-    chip(s, `${i + 1}  ${t}`, x, y, w, 0.65, { size: 13 });
-    if (i < n - 1) arrow(s, x + w + 0.03, y + 0.325, gap - 0.06);
+    chip(s, `${i + 1}  ${t}`, x, y, w, 0.5, { size: 13 });
+    if (i < n - 1) arrow(s, x + w + 0.03, y + 0.25, gap - 0.06);
   });
-  chip(s, c.rollback, MX, 5.2, 5.0, 0.4, { size: 13, fill: C.warnTint, line: C.warn, color: C.warn });
-  chip(s, c.flags, MX + 5.2, 5.2, CW - 5.2, 0.4, { size: 13 });
-  takeawaysRow(s, d.bullets, 5.85, 1.0);
+  const hdr = c.classHead.map((t) => ({ text: t, options: { bold: true, color: C.white, fill: { color: C.teal }, fontSize: 13, fontFace: FONT } }));
+  const rows = c.classes.map((r, i) => r.map((t, j) => ({ text: t, options: { fontSize: 14, fontFace: FONT, color: j === 2 && i === 3 ? C.warn : C.text, bold: j === 0, fill: { color: i % 2 ? C.grey : C.white } } })));
+  s.addTable([hdr, ...rows], { x: MX, y: 3.95, w: CW, colW: [3.3, 3.0, 3.0, CW - 9.3], rowH: 0.4, border: { type: "solid", color: C.line, pt: 1 }, margin: [0.03, 0.1, 0.03, 0.1], valign: "middle" });
+  takeawaysRow(s, d.bullets, 6.1, 0.75);
 }
 
 // 8 demo

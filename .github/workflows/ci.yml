@@ -40,6 +40,24 @@ jobs:
       - name: Pin the delivery package generator
         run: node scripts/delivery-package.mjs --release 2000.01.01-1 --web-digest "$(printf 'a%.0s' {1..64})" --cms-digest "$(printf 'a%.0s' {1..64})" --worker-digest "$(printf 'a%.0s' {1..64})" --out "$RUNNER_TEMP/delivery-dryrun"
 
+  release-class:
+    name: Release class matches the diff
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Validate the declared release class (label release-class:<name>, default standard)
+        env:
+          RELEASE_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_REF: origin/${{ github.base_ref }}
+        run: node scripts/check-release-class.mjs --base "$BASE_REF" --head HEAD
+
   integration:
     name: Integration (Postgres, Redis, Flyway, Directus)
     runs-on: ubuntu-latest

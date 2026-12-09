@@ -6,7 +6,7 @@ status: draft
 confidence: proposed
 sources: [docs/10-product/case-analysis.md, docs/40-architecture/external-verification.md]
 verified_at: n/a
-updated: 2026-12-08
+updated: 2026-12-09
 related: [OPS-delivery-package, OPS-release-process, OPS-environments, OPS-raci, QA-testing-strategy, QA-budgets, QA-dod, ADR-0008-ci-github-actions-delivery-package]
 ---
 
@@ -90,6 +90,7 @@ Blocking means the PR cannot merge (stage 1) or the package cannot be generated 
 | PR | Secret scan | gitleaks | Yes | PR author; rotate the secret if real |
 | PR | Dependency audit | `pnpm audit` (high and critical) | Yes for high and critical with a fix available | Eng lead triages |
 | PR | SAST | CodeQL and Semgrep | Yes for high severity | PR author |
+| PR | Release class matches the diff (label `release-class:<name>`, default `standard`; `low-risk-patch` rejected if migrations, `flags/flags.yaml`, Directus snapshot, API or lead contracts changed; `hotfix` needs an incident id) | `scripts/check-release-class.mjs` | Yes | PR author; tech lead for class disputes |
 | PR | AI review | Review agent comment | No (advisory) | Human reviewer decides |
 | Main | Image build, tag by SHA, push, record digest | Docker Buildx, container registry | Yes | Eng lead |
 | Main | Image vulnerability scan | Trivy | Yes for critical with fix available | Eng lead |

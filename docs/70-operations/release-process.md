@@ -12,9 +12,27 @@ related: [ARCH-feature-flags, ADR-0014-feature-flags, OPS-delivery-package, OPS-
 
 # Release process
 
-Case fact: every production release needs formal approval and coordination with the provider. Decision: every web release uses the same blue/green single switch (see [ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)); we classify each release by risk, and the class decides only the approval depth and the observation window. Lead time for approval is an Assumption (about one week, open question 9 in the case analysis); the process below is designed so the approver can decide from the package alone.
+Case fact: every production release needs formal approval and coordination with the provider. Decision: the default strategy for the public web is blue/green with a single switch, and the strategy is chosen by the release class declared in the package (see [ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)); separately, we classify each release by risk, and the risk class decides the approval depth and the observation window. Lead time for approval is an Assumption (about one week, open question 9 in the case analysis); the process below is designed so the approver can decide from the package alone.
+
+## Release classes
+
+The release class chooses the deployment strategy. It is declared in `release.json` (`release_class`, default `standard`) by the engineer preparing the package, and approved in the change request by the tech lead and the provider change approver. CI (`scripts/check-release-class.mjs`) rejects a class the diff contradicts: for example `low-risk-patch` is rejected when migrations, `flags/flags.yaml`, the Directus snapshot, API contracts or the lead contract changed, and `hotfix` needs an incident id. Pull requests declare the class with a label `release-class:<name>`.
+
+| Class | Examples | Strategy | Rollback | Provider steps |
+| --- | --- | --- | --- | --- |
+| `standard` (default) | New feature, dependency upgrade | Blue/green single switch, verified via the preview hostname before traffic | Switch back to blue, seconds | 1 change |
+| `low-risk-patch` | Copy or style change, minor dependency patch. No schema change, no flag change, no behavior change, proven by gates (contract tests unchanged, no migration files, no `flags.yaml` diff) | Rolling update of the active color (`maxUnavailable: 0`, `maxSurge: 25%`) | `kubectl rollout undo`, minutes | 1 change, cheaper and faster |
+| `hotfix` | Fix during a P0 or P1 | Expedited blue/green: smoke tests on the preview host only, short observation window | Switch back to blue, seconds (in case the fix is wrong) | 1 change with emergency approval |
+| `high-uncertainty-feature` | New quote simulator, wallet or payment integration | Blue/green deploy with the feature OFF (dark), then progressive exposure by feature flag: internal users, 5%, 25%, 100% (OpenFeature targeting, App Configuration percentage filter) | Turn the flag off, no deploy | 0 to progress: we control exposure |
+| `schema-change` | Add or rename a column | Expand/contract across releases, each release `standard` | Deploy the N-1 compatible version | Per class |
+| `edge-change` (provider) | WAF or CDN rule | Detection mode first, plus edge contract tests | Redeploy the previous IaC version | Provider |
+| `cms-worker` | Any change to Directus or the lead-worker | Rolling update (platform default) | `kubectl rollout undo` | 1 change |
+
+Progressive exposure of a risky feature is feature-level canary by flag (we control every step), not an infrastructure canary (every percentage step would be a provider change; not adopted in quarter 1). See [feature flags](../40-architecture/feature-flags.md). When in doubt, declare `standard`.
 
 ## Risk classes
+
+The risk class below is a second axis: it sets approval depth and the observation window, whatever the release class.
 
 | Class | Examples | Strategy | Rollback | Observation window and verification |
 | --- | --- | --- | --- | --- |
@@ -41,7 +59,7 @@ Every production change, including the provider's own edge changes, travels as a
 | Field | Content |
 | --- | --- |
 | Identifier and version | Package version from `release.json` |
-| Risk class and reason | From the table above |
+| Release class and risk class, with reason | Release class from the matrix above (strategy), risk class from the table below (approvals and window); incident id for `hotfix` |
 | Window | Proposed date, time and duration; outside freeze windows |
 | What changes | Release note, migrations, edge impact |
 | Evidence | Link to `evidence/` and the staging rehearsal result |
@@ -68,7 +86,7 @@ Emergency fixes may bypass the freeze only with the approvals above and the shor
 
 - [ ] All blocking gates green on the release commit; package built and signed
 - [ ] Staging rehearsal done with this exact package: smoke, E2E, edge contract tests, rollback
-- [ ] Risk class assigned; strategy matches
+- [ ] Release class declared in `release.json` and accepted by `check-release-class`; risk class assigned; strategy matches
 - [ ] Migrations reviewed: expand only, N-1 compatible, fix-forward path written
 - [ ] New or risky feature is behind a registered flag with `off_behavior` written and tested in both states
 - [ ] Third-party script changes have owner sign-off (see [ADR-0010](../90-decisions/ADR-0010-third-party-scripts-and-consent.md))

@@ -129,9 +129,13 @@ Every flag has tests for ON and OFF. Examples in the repository: `packages/featu
 
 Both exist. Order of preference during an incident: flag off first if the symptom maps to one flag; otherwise roll back the deploy. Database migrations are never behind a flag: they stay expand and contract ([ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)).
 
+## Progressive exposure: feature-level canary
+
+Decision (release class `high-uncertainty-feature`, [ADR-0009](../90-decisions/ADR-0009-release-strategy-and-rollback.md)): a new quote simulator or a wallet or payment integration is deployed with its flag OFF (dark, through the normal blue/green switch), then exposed in steps: internal users, 5%, 25%, 100%. Each step is a flag change we make ourselves (OpenFeature targeting context in the registry provider; Azure App Configuration percentage filter in production, Assumption to verify with the provider). Between steps we watch error rate, lead acceptance, outbox age and Core Web Vitals. Rollback is turning the flag off: no deploy, 0 provider steps. This is a canary at the feature level; the infrastructure canary (weighted traffic split) stays not adopted in quarter 1 because every percentage step would be a provider change. Evaluation must be sticky per visitor (a stable bucket key) so a user does not flip between variants, and the special handling of in-flight sessions still applies.
+
 ## Verify with the provider (open items)
 
-- Azure App Configuration feature management in the provider's subscription, SKU and limits.
+- Azure App Configuration feature management in the provider's subscription, SKU and limits, including the percentage and targeting filters needed for progressive exposure.
 - A role limited to flag values (data plane RBAC granularity), and the audit trail fields and retention.
 - Event Grid subscription to the revalidation webhook, handshake and latency.
 - Network path from the AKS pods to App Configuration (private endpoint) and the refresh interval of the client.

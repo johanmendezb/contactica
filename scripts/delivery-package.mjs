@@ -5,6 +5,7 @@
 //     --web-digest sha256:<64hex> --cms-digest sha256:<64hex> --worker-digest sha256:<64hex> \
 //     [--previous-release 2026.12.04-1] [--previous-web-digest sha256:..] [--registry host/path]
 //     [--evidence-dir path] [--risk-class Standard|High|Edge] [--out dist/delivery]
+//     [--release-class standard|low-risk-patch|hotfix|high-uncertainty-feature|schema-change|edge-change|cms-worker] [--incident-id INC-123 (hotfix)]
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -37,6 +38,11 @@ const prevWebDigest = arg('previous-web-digest') ? digest('previous-web-digest')
 const registry = arg('registry', 'REGISTRY.azurecr.io/contactica');
 const previousRelease = arg('previous-release', 'none');
 const riskClass = arg('risk-class', 'Standard');
+const RELEASE_CLASSES = ['standard', 'low-risk-patch', 'hotfix', 'high-uncertainty-feature', 'schema-change', 'edge-change', 'cms-worker'];
+const releaseClass = arg('release-class', 'standard');
+if (!RELEASE_CLASSES.includes(releaseClass)) fail(`--release-class must be one of: ${RELEASE_CLASSES.join(', ')} (got "${releaseClass}")`);
+const incidentId = arg('incident-id', '');
+if (releaseClass === 'hotfix' && !incidentId) fail('--incident-id is required for release class hotfix');
 const outRoot = resolve(root, arg('out', 'dist/delivery'));
 const evidenceDir = arg('evidence-dir');
 const out = join(outRoot, release);
@@ -146,6 +152,8 @@ const manifest = {
   builtAt: new Date().toISOString(),
   previousRelease,
   riskClass,
+  release_class: releaseClass,
+  incident_id: incidentId || null,
   images: {
     web: `${registry}/web@${webDigest}`,
     webPrevious: `${registry}/web@${prevWebDigest}`,
@@ -169,17 +177,47 @@ const fill = (tpl) =>
     .replaceAll('{{cmsDigest}}', cmsDigest)
     .replaceAll('{{workerDigest}}', workerDigest)
     .replaceAll('{{riskClass}}', riskClass)
+    .replaceAll('{{releaseClass}}', releaseClass)
+    .replaceAll('{{incidentId}}', incidentId || 'n/a')
     .replaceAll('{{gitSha}}', gitSha)
     .replaceAll('{{migrationCount}}', String(migrations.length));
 
+const WEB_APP_STEPS = {
+  standard: `## Application (seconds)
+Release class: standard (blue/green single switch). Blue is still running during the observation window.
+1. Switch the HTTPRoute backend back to blue (one change, seconds, no redeploy; see k8s/README.md for the patch command).
+2. Run smoke/ against the site hostname and confirm it passes.`,
+  'low-risk-patch': `## Application (minutes)
+Release class: low-risk-patch (rolling update of the active color, maxUnavailable 0, maxSurge 25%). There is no idle copy of the previous version, so rollback is a rollout undo, minutes not seconds.
+1. Undo the rollout of the active color: \`kubectl -n contactica rollout undo deploy/web-<active-color>\` (see k8s/README.md), then \`rollout status\` until ready.
+2. If the undo does not restore service, re-point the active color to the previous digest in the previous package release.json and roll again.
+3. Run smoke/ against the site hostname and confirm it passes.`,
+  hotfix: `## Application (seconds)
+Release class: hotfix (expedited blue/green, incident {{incidentId}}). The fix itself may be wrong, so blue is kept for the short observation window.
+1. Switch the HTTPRoute backend back to blue (one change, seconds, no redeploy; see k8s/README.md). Emergency approval covers the switch back.
+2. Run smoke/ against the site hostname and confirm it passes.`,
+  'high-uncertainty-feature': `## Application and feature
+Release class: high-uncertainty-feature. The release was deployed with the feature OFF (dark); exposure is progressive by flag: internal users, 5%, 25%, 100%.
+1. Feature misbehaves: turn the flag OFF (no deploy, no provider step; flags/flags.yaml defines the off behavior). This is the first rollback.
+2. The release as a whole is bad: switch the HTTPRoute backend back to blue (seconds) as in the standard class.`,
+  'schema-change': `## Application (seconds)
+Release class: schema-change (expand/contract across releases; each release is standard class).
+1. Switch the HTTPRoute backend back to blue (seconds). The previous version is N-1 compatible with the expanded schema.
+2. Never roll the schema back: fix forward with a new migration in a new package.`,
+  'edge-change': `## Edge
+Release class: edge-change (provider). Redeploy the previous known-good IaC version, wait for propagation (WAF up to about 20 minutes), re-run smoke/ and the edge contract tests. Detection mode first for WAF rules.`,
+  'cms-worker': `## Application (minutes)
+Release class: cms-worker (Kubernetes rolling update, platform default).
+1. \`kubectl -n contactica rollout undo deploy/cms\` or \`deploy/lead-worker\`, then \`rollout status\`.
+2. If needed, re-point the Deployment image to the digest in the previous package release.json.`,
+};
 const ROLLBACK = `# Rollback for {{release}}
 
-Previous known-good package: {{previousRelease}}. Blue serves the previous web digest ({{prevWebDigest}}).
+Previous known-good package: {{previousRelease}}. Blue serves the previous web digest ({{prevWebDigest}}). Release class: {{releaseClass}}.
 
-## Application (seconds)
-1. Switch the HTTPRoute backend back to blue (one change, seconds, no redeploy; see k8s/README.md for the patch command). Blue is still running during the observation window.
-2. Run smoke/ against the site hostname and confirm it passes.
-3. cms or lead-worker: re-point the Deployment image to the digest in the previous package release.json, then wait for rollout.
+${WEB_APP_STEPS[releaseClass]}
+
+For cms or lead-worker in any class: re-point the Deployment image to the digest in the previous package release.json, then wait for rollout.
 
 ## Database (no undo)
 Flyway undo is not available. Migrations in this package are expand-only and the previous version is N-1 compatible, so rolling the application back needs no database action. If a migration itself is faulty: fix forward with a new migration in a new package.
@@ -193,7 +231,7 @@ An edge change is a separate release. Redeploy the previous tagged known-good Ia
 const NOTE = `# Release {{release}}
 
 ## Summary
-Risk class: {{riskClass}}. Source commit: {{gitSha}}. Previous release: {{previousRelease}}.
+Risk class: {{riskClass}}. Release class: {{releaseClass}}. Source commit: {{gitSha}}. Previous release: {{previousRelease}}.
 
 ## Changes
 TODO: fill from merged pull requests.

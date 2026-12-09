@@ -29,6 +29,21 @@ kubectl -n contactica patch httproute web --type=json -p '[
 4. Observe error rate and latency through the window (for example 60 minutes). Keep blue running.
 5. After the window, scale blue to zero; the next release deploys to it.
 
+## Low-risk patch (rolling update of the active color)
+
+Release class `low-risk-patch` only (copy or style change, minor dependency patch; gates prove no schema, flag or behavior change). There is no switch: the active color is updated in place with `maxUnavailable: 0` and `maxSurge: 25%`, so capacity never drops.
+
+```bash
+# set the new digest on the ACTIVE color (blue or green, whichever the HTTPRoute points to)
+kubectl -n contactica patch deploy web-blue --type=merge -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxUnavailable":0,"maxSurge":"25%"}}}}'
+kubectl -n contactica set image deploy/web-blue web=<registry>/web@sha256:<new-digest>
+kubectl -n contactica rollout status deploy/web-blue
+# rollback (minutes):
+kubectl -n contactica rollout undo deploy/web-blue
+```
+
+Run `smoke/` on the site hostname afterwards. Users reach new pods as they roll, which is why the class is allowed only when CI (`scripts/check-release-class.mjs`) proves the change is low risk.
+
 ## Rollback
 
 Switch the backend back to blue. It takes seconds and needs no rebuild or redeploy, because blue is still running:
