@@ -158,3 +158,18 @@ describe('worker tick against the leads database', () => {
     });
   });
 });
+
+describe('lead-crm-delivery flag', () => {
+  it('OFF leaves the lead pending in the outbox, ON drains it with one delivery', async () => {
+    const id = await insertLead(app);
+    const adapter = new FakeAdapter(ok);
+    const off = await runTick({ pool: worker, adapter, settings: settings(), onlyIds: [id], deliveryEnabled: async () => false });
+    expect(off).toMatchObject({ paused: true, claimed: 0 });
+    expect((await state(worker, id)).submission).toBe('pending_delivery');
+    expect(adapter.calls).toEqual([]);
+    const on = await runTick({ pool: worker, adapter, settings: settings(), onlyIds: [id], deliveryEnabled: async () => true });
+    expect(on).toMatchObject({ claimed: 1, delivered: 1 });
+    expect((await state(worker, id)).submission).toBe('delivered');
+    expect(adapter.calls).toEqual([id]);
+  });
+});

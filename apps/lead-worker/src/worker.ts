@@ -18,6 +18,8 @@ export interface TickResult {
   retried: number;
   deadLettered: number;
   lostLock: number;
+  /** True when the `lead-crm-delivery` flag is OFF: nothing was claimed, rows wait in the outbox. */
+  paused?: boolean;
 }
 
 export interface TickDeps {
@@ -26,12 +28,25 @@ export interface TickDeps {
   settings: WorkerSettings;
   random?: () => number;
   onlyIds?: string[];
+  /** Feature flag check (`lead-crm-delivery`), evaluated every tick. Absent means always enabled. */
+  deliveryEnabled?: () => Promise<boolean>;
 }
+
+let pausedLogged = false;
 
 /** One poll cycle: claim a batch, deliver each lead, record the outcome. */
 export async function runTick(deps: TickDeps): Promise<TickResult> {
   const { pool, adapter, settings } = deps;
   const result: TickResult = { claimed: 0, delivered: 0, retried: 0, deadLettered: 0, lostLock: 0 };
+  if (deps.deliveryEnabled && !(await deps.deliveryEnabled())) {
+    // Kill switch: skip claiming. Leads keep being accepted by the web app and wait safely in the outbox.
+    if (!pausedLogged) log('warn', 'delivery paused by flag', { flag: 'lead-crm-delivery' });
+    pausedLogged = true;
+    result.paused = true;
+    return result;
+  }
+  if (pausedLogged) log('info', 'delivery resumed by flag', { flag: 'lead-crm-delivery' });
+  pausedLogged = false;
   const rows = await claimBatch(pool, {
     workerId: settings.workerId,
     batch: settings.batch,

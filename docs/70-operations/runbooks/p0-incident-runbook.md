@@ -6,8 +6,8 @@ status: draft
 confidence: proposed
 sources: [docs/10-product/case-analysis.md, docs/40-architecture/external-verification.md]
 verified_at: n/a
-updated: 2026-12-08
-related: [OPS-postmortem-example, OPS-edge-change-governance, OPS-observability, OPS-raci, OPS-release-process, ARCH-availability, PROD-case-analysis]
+updated: 2026-12-09
+related: [ARCH-feature-flags, ADR-0014-feature-flags, OPS-postmortem-example, OPS-edge-change-governance, OPS-observability, OPS-raci, OPS-release-process, ARCH-availability, PROD-case-analysis]
 ---
 
 # Runbook: P0, provider edge change takes the site or the lead path down
@@ -81,14 +81,29 @@ flowchart TD
   O -->|app errors only| AP[App suspected]
   OR -->|yes| RB[Roll back app:<br/>switch backend back to blue]
   OR -->|no| PL[Provider platform issue:<br/>escalate, fallback origin takes over]
-  AP --> L{Only lead submissions fail?}
+  AP --> FF{Symptom maps to one<br/>flagged feature or tag?}
+  FF -->|yes| KS[Turn that flag off:<br/>kill switch, no ticket,<br/>then verify and diagnose]
+  FF -->|no| L{Only lead submissions fail?}
   L -->|CRM errors, outbox growing| CR[CRM suspected:<br/>leads safe in outbox,<br/>raise P1, inform client]
   L -->|no| RB
+  KS --> V
   PR --> V[Verify lead path<br/>through the real edge]
   RB --> V
   PL --> V
   CR --> V
 ```
+
+### Kill switches (feature flags) as a mitigation
+
+Decision ([ADR-0014](../../90-decisions/ADR-0014-feature-flags.md)): kill switches are **pre-approved** here. The on-call engineer may turn one off without a change request and without a provider ticket, using the scoped App Configuration role (see [RACI](../ownership-raci.md)). It is the first option when the symptom maps to one feature, and it is faster and smaller than rolling the whole release back.
+
+| Symptom | Flag | Turning it OFF does | Then |
+| --- | --- | --- | --- |
+| A tag or pixel degrades Core Web Vitals or breaks a page | `third-party-tags` | GTM is not loaded, even with consent; pages revalidate through `/api/flags/changed` | Inform Marketing (they lose analytics while OFF); fix the tag; turn it back ON |
+| CRM misbehaves (bad data, duplicates, overload) and we want to stop sending | `lead-crm-delivery` | The worker stops delivering; leads are still accepted (202) and wait in the outbox | Alert on outbox age; inform the client and the CRM owner; turn ON and watch the backlog drain; no duplicates (idempotent upsert) |
+| The new form version misbehaves | `lead-form-v2` | The v1 form renders | Diagnose; keep OFF until fixed |
+
+Rules: record each toggle in the incident timeline with time and person; verify the effect through the real edge path (a test lead, a page fetch); do not leave a kill switch OFF without an owner and a deadline; a flag that cannot be explained by `off_behavior` in the registry is not a valid mitigation. If the flagged feature has in-flight state (see `needs_special_handling` in `flags/flags.yaml`), read its notes before turning it off.
 
 ## Provider escalation path
 

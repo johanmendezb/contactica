@@ -45,7 +45,7 @@ pipeline that hands a versioned delivery package to the infrastructure provider 
 
 <!-- index:start -->
 
-Total documents: 78
+Total documents: 80
 
 | Folder | Docs |
 | --- | --- |
@@ -54,18 +54,18 @@ Total documents: 78
 | [10-product](10-product/README.md) | 6 |
 | [20-domain](20-domain/README.md) | 4 |
 | [30-team-and-ai](30-team-and-ai/README.md) | 5 |
-| [40-architecture](40-architecture/README.md) | 8 |
+| [40-architecture](40-architecture/README.md) | 9 |
 | [50-data](50-data/README.md) | 6 |
 | [60-specs](60-specs/README.md) | 4 |
 | [70-operations](70-operations/README.md) | 10 |
 | [80-quality](80-quality/README.md) | 4 |
-| [90-decisions](90-decisions/README.md) | 14 |
+| [90-decisions](90-decisions/README.md) | 15 |
 | [state](state/README.md) | 6 |
 
 | Status | Docs |
 | --- | --- |
 | current | 19 |
-| draft | 59 |
+| draft | 61 |
 
 | Id | Title | Status | Path |
 | --- | --- | --- | --- |
@@ -98,6 +98,7 @@ Total documents: 78
 | ARCH-availability | Availability and zero downtime | draft | [40-architecture/availability-and-zero-downtime.md](40-architecture/availability-and-zero-downtime.md) |
 | ARCH-edge-routing | Edge routing and coexistence | draft | [40-architecture/edge-routing-and-coexistence.md](40-architecture/edge-routing-and-coexistence.md) |
 | ARCH-external-verification | External Verification of Platform Facts (Directus, Next.js, Azure, Flyway, SEO) | current | [40-architecture/external-verification.md](40-architecture/external-verification.md) |
+| ARCH-feature-flags | Feature flags | draft | [40-architecture/feature-flags.md](40-architecture/feature-flags.md) |
 | ARCH-rendering | Rendering and caching | draft | [40-architecture/rendering-and-caching.md](40-architecture/rendering-and-caching.md) |
 | ARCH-security | Security architecture | draft | [40-architecture/security.md](40-architecture/security.md) |
 | ARCH-system-context | System context | draft | [40-architecture/system-context.md](40-architecture/system-context.md) |
@@ -139,6 +140,7 @@ Total documents: 78
 | ADR-0011-ai-agents-human-approval | ADR-0011: AI agents with human approval and deterministic gates | draft | [90-decisions/ADR-0011-ai-agents-human-approval.md](90-decisions/ADR-0011-ai-agents-human-approval.md) |
 | ADR-0012-availability-layers | Availability layers and zero-downtime strategy | draft | [90-decisions/ADR-0012-availability-layers.md](90-decisions/ADR-0012-availability-layers.md) |
 | ADR-0013-ai-harness-hub-and-spoke | ADR-0013: AI harness with hub-and-spoke agents | draft | [90-decisions/ADR-0013-ai-harness-hub-and-spoke.md](90-decisions/ADR-0013-ai-harness-hub-and-spoke.md) |
+| ADR-0014-feature-flags | ADR-0014: Feature flags, deploy is not release | draft | [90-decisions/ADR-0014-feature-flags.md](90-decisions/ADR-0014-feature-flags.md) |
 | ADR-folder-decisions | Decisions (ADRs) | draft | [90-decisions/README.md](90-decisions/README.md) |
 | META-index | Documentation index | current | [README.md](README.md) |
 | STATE-backlog | BACKLOG | current | [state/BACKLOG.md](state/BACKLOG.md) |

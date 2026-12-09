@@ -6,8 +6,8 @@ status: draft
 confidence: proposed
 sources: [AGENTS.md, docs/10-product/case-analysis.md]
 verified_at: n/a
-updated: 2026-12-08
-related: [QA-testing-strategy, QA-budgets, OPS-ci-cd, OPS-release-process]
+updated: 2026-12-09
+related: [ARCH-feature-flags, QA-testing-strategy, QA-budgets, OPS-ci-cd, OPS-release-process]
 ---
 
 # Definition of done
@@ -35,6 +35,7 @@ Decision: a work item is done only when every applicable line holds. "Applicable
 | New or changed page type or route | Metadata, canonical, sitemap entry, JSON-LD, redirect map entry if a URL changed; SEO checks green |
 | Third-party script | Owner, purpose, consent category and measured cost recorded; budget gate green (see [ADR-0010](../90-decisions/ADR-0010-third-party-scripts-and-consent.md)) |
 | Edge or infrastructure configuration | Treated as an Edge release: contract suite updated, change request prepared (see [edge governance](../70-operations/edge-change-governance.md)) |
+| New or risky feature | Behind a flag registered in `flags/flags.yaml` with `off_behavior` and `needs_special_handling` written; both states tested (ON and OFF); `node scripts/check-flags.mjs` green; removal planned (expiry within 60 days and a removal ticket); cache tags listed if the flag changes ISR output (see [feature flags](../40-architecture/feature-flags.md)) |
 | Dependency update | Audit clean for high and critical; changelog read for breaking changes |
 
 ## For a release (package level)

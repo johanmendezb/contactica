@@ -127,7 +127,10 @@ services:
         condition: service_healthy
       mock-crm:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
+      REDIS_URL: redis://redis:6379 # feature flag overrides (ADR-0014); unset uses registry defaults
       WORKER_DATABASE_URL: postgres://lead_worker:${LEAD_WORKER_PASSWORD:-local-lead-worker-password}@postgres:5432/leads
       CRM_BASE_URL: http://mock-crm:4010
       CRM_API_KEY: ${CRM_API_KEY:-local-crm-api-key}

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ConsentAndTags } from '@/components/ConsentAndTags';
+import { ThirdPartyTags } from '@/components/ThirdPartyTags';
 import { JsonLd } from '@/components/JsonLd';
 import { getNavigation, getSiteSettings } from '@/lib/content';
 import { env } from '@/lib/env';
@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <p>{settings.brand_name}</p>
         </footer>
         <JsonLd data={organizationJsonLd(settings.brand_name)} />
-        <ConsentAndTags gtmId={process.env.NEXT_PUBLIC_GTM_ID ?? ''} />
+        <ThirdPartyTags gtmId={process.env.NEXT_PUBLIC_GTM_ID ?? ''} />
       </body>
     </html>
   );

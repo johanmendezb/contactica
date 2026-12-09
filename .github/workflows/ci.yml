@@ -30,6 +30,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm docs:check
+      - name: Feature flag registry gate (schema, expiry, code references)
+        run: node scripts/check-flags.mjs
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

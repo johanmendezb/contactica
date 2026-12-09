@@ -148,6 +148,7 @@ On the right, the leads, in another database. The reason is twofold: nobody else
 - We validate quality, schema, security and performance before handoff
 - One image, built once, identified by digest
 - The provider applies; we never hold production credentials
+- Deploy is not release: feature flags, off without a deploy
 
 **Visual**
 Simplified version (6 nodes) of `docs/70-operations/ci-cd-pipeline.md` ("The diagram"): 1 Pull request with blocking gates (tests, schema, accessibility, Lighthouse, 301 map, secrets and dependencies), 2 Build once and sign, 3 Staging rehearsal with rollback, 4 Delivery package with evidence, 5 Approval, 6 The provider applies and we verify with external checks. Return arrow: "failure: previous digest". Package content reference: `docs/70-operations/delivery-package.md`, section "Layout".
@@ -159,6 +160,8 @@ GitHub Actions validates everything on our side. On every pull request, as block
 
 The result is a versioned, immutable package: manifests with digests, migrations, schema snapshot, smoke tests the provider runs without access to our repository, rollback steps and an evidence directory. Evidence instead of trust. That is how we reduce blockers: the provider knows what changes and how to undo it. The order of application is fixed: additive migrations, new green deployment, smoke tests, one traffic switch, approved once, observation; green was verified before traffic and rollback takes seconds. If something fails, we return to the previous digest. Databases only move forward; rollback is app version N-1, compatible with the expanded schema.
 
+Deploy is not release. New or risky features ship behind a feature flag that we turn off in production without a deploy or a provider ticket, using a narrow role agreed in the RACI, with every toggle audited. Each flag declares up front what happens when it is off: a new quote simulator or a wallet integration needs special handling, so it is designed for that before go-live. Blue/green reverts a deploy; a flag turns off one feature afterwards.
+
 **Timing:** 3 min
 
 **Transition:** Better than describing it, let me show it working.
@@ -169,7 +172,7 @@ The result is a versioned, immutable package: manifests with digests, migrations
 
 **On-slide text**
 - 1. Lead accepted and delivered
-- 2. CRM down: the visitor gets "accepted", the lead waits
+- 2. CRM down or flag off: the visitor gets "accepted", the lead waits
 - 3. CRM back: delivery without duplicates
 - 4. The delivery package, inside
 
@@ -179,7 +182,7 @@ Shared screen, not a static slide: terminal and the mock CRM page side by side. 
 **Speaker notes**
 I am switching to my screen. On the left I have a terminal, and on the right the page of a mock CRM that refreshes every two seconds.
 
-Step one: I submit a lead through the form. I get "accepted" and within seconds it appears in the CRM. Step two: I turn the CRM off, so it now answers with an error. I submit another lead. The visitor still gets "accepted", because the lead is already durably stored. In the database query you can see the retrying-failure state and the next retry time. Step three: I turn the CRM back on. The worker retries, the lead moves to delivered and it appears in the CRM exactly once, with version one, no duplicates, because the lead identifier travels as an idempotency key. Step four: I generate the delivery package and show you its contents: the version file with digests, the migrations, the rollback steps and the test, security and performance evidence. It is what the provider would receive.
+Step one: I submit a lead through the form. I get "accepted" and within seconds it appears in the CRM. Step two: I turn the CRM off, so it now answers with an error. I submit another lead. The visitor still gets "accepted", because the lead is already durably stored. In the database query you can see the retrying-failure state and the next retry time. Variant: instead of stopping the CRM, I turn off CRM delivery with a flag; the lead is still accepted and waits, and when I turn it on it is delivered. Step three: I turn the CRM back on. The worker retries, the lead moves to delivered and it appears in the CRM exactly once, with version one, no duplicates, because the lead identifier travels as an idempotency key. Step four: I generate the delivery package and show you its contents: the version file with digests, the migrations, the rollback steps and the test, security and performance evidence. It is what the provider would receive.
 
 Two honest clarifications: the CRM is a simulator, the real one we define with you; and this mechanism protects leads that reach our origin. What the firewall blocks earlier does not reach us, and that is why the next section covers it.
 
@@ -202,7 +205,7 @@ Horizontal 0-60 timeline with five segments (0-5 declare and roles; 5-15 scope a
 **Speaker notes**
 Minute 0 to 5: I declare the P0 without waiting for certainty, because declaring and downgrading later is cheap and declaring late is not. I name the roles: commander, tech lead, provider liaison, a single communications voice and a scribe. I open a single bridge and ask to freeze edge changes. Minute 5 to 15: with our external monitors, which do not depend on the provider, I scope which routes and regions fail, ask for the change log and cross-check timestamps. The first update goes out, with facts and no invented ETA. Minute 15 to 30: I request the rollback: redeploy the last known-good edge configuration, or switch the WAF rule to detection mode. Since propagation can take up to about twenty minutes, I do not declare victory early. I activate the alternate contact path. Minute 30 to 60: I verify through the real edge, test a lead end to end and send the recovery update.
 
-With the provider I unblock coordination through a prior agreement: a joint runbook, a change calendar and contract tests after any change. An uncomfortable truth: leads blocked by the WAF never reached us, and we say so and quantify it with their logs. Afterwards, a blameless post-mortem with timeline, impact, cause and actions with owners.
+With the provider I unblock coordination through a prior agreement: a joint runbook, a change calendar and contract tests after any change. An uncomfortable truth: leads blocked by the WAF never reached us, and we say so and quantify it with their logs. A kill switch is one more mitigation option. Afterwards, a blameless post-mortem with timeline, impact, cause and actions with owners.
 
 **Timing:** 3.5 min
 

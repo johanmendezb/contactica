@@ -6,8 +6,8 @@ status: current
 confidence: verified-code
 sources: [scripts/demo.sh, docker-compose.yml, package.json, apps/lead-worker/README.md, docs/60-specs/SPEC-lead-pipeline.md, docs/60-specs/SPEC-web-slice.md]
 verified_at: 22d8bbb
-updated: 2026-12-08
-related: [SPEC-lead-pipeline, SPEC-web-slice, OPS-delivery-package]
+updated: 2026-12-09
+related: [ARCH-feature-flags, ADR-0014-feature-flags, SPEC-lead-pipeline, SPEC-web-slice, OPS-delivery-package]
 ---
 
 # Demo runbook: one command, seven steps
@@ -31,10 +31,10 @@ Leave the mock CRM page open at <http://localhost:4010/> (refreshes every 2 s). 
 ## Run
 
 ```bash
-pnpm demo          # same as: bash scripts/demo.sh   (about 10 s end to end)
+pnpm demo          # same as: bash scripts/demo.sh   (about 18 s end to end, including the flag step)
 ```
 
-Total time measured: 9 to 10 s. Expected output (condensed, ids vary, rehearsed 2026-12-08):
+Total time measured: 9 to 10 s before step 5b, about 18 s with it. Expected output (condensed, ids vary, rehearsed 2026-12-08):
 
 ```text
 == 1. La pagina se renderiza desde el CMS (Directus) ==
@@ -59,6 +59,16 @@ Leads en el CRM con este id: 0
           1 | crm_error | http_503    |               503
           2 | success   |             |               201
 Leads en el CRM con este id: 1
+== 5b. Apagar la entrega al CRM sin desplegar (feature flag lead-crm-delivery) ==
+lead-crm-delivery -> off (effective within about 1 second, no restart)
+{"submissionId":"d2aaa98c-2ce6-4b23-8252-8cfd444e21d4"} (HTTP 202)
+   lead   |    lead_state    | outbox  | attempts | last_error 
+ d2aaa98c | pending_delivery | pending |        0 | 
+Leads en el CRM con este id: 0
+pending_delivery: OK (nada se pierde)
+lead-crm-delivery -> on (effective within about 1 second, no restart)
+ d2aaa98c | delivered  | delivered |        1 | 
+Flag encendido: el backlog se drena solo. Leads en el CRM con este id: 1
 == 6. Reenvio con la misma Idempotency-Key: mismo id, sigue habiendo un solo registro ==
 {"submissionId":"ce3bf548-f5c7-4bd6-8ae3-7bda309989d9"} (HTTP 202)
 Mismo submissionId: OK
@@ -84,6 +94,7 @@ Demo completa en 9 s
 | 3 | Transactional outbox plus worker delivery | `outbox = delivered`, attempts 1, one CRM record |
 | 4 | The CRM outage does not reach the visitor | HTTP 202 while `lead_state = failed_retrying`, `last_error = http_503` |
 | 5 | Recovery without duplicates | attempts `crm_error 503` then `success 201`, exactly one CRM record |
+| 5b | Deploy is not release: the CRM delivery kill switch works without a deploy | flag OFF gives HTTP 202 and `pending_delivery` with zero CRM records; flag ON drains it to `delivered`, one record (ADR-0014) |
 | 6 | Idempotency | same key gives the same `submissionId` and still one CRM record |
 | 7 | Provider-agnostic delivery package | release tree with `release.json`, `k8s`, `flyway`, `evidence` (digests are fake placeholders) |
 
@@ -94,6 +105,15 @@ KEY=$CRM_API_KEY
 curl -s -X POST localhost:4010/__admin/mode -H "authorization: Bearer $KEY" -d '{"mode":"slow"}'   # 8 s answer, longer than the 5 s worker timeout
 docker compose exec -T postgres psql -U postgres -d leads -c "SELECT * FROM lead_dead_letter"
 docker compose logs -f lead-worker    # JSON logs with submissionId as correlation id
+```
+
+Feature flags by hand (local only, Redis override, no restart):
+
+```bash
+pnpm flags:list                                # registry defaults, overrides, effective value
+pnpm flags:set lead-crm-delivery off           # worker pauses, leads keep being accepted
+pnpm flags:set lead-form-v2 on                 # two-step form, pages revalidated through /api/flags/changed
+pnpm flags:set lead-crm-delivery default       # remove the override
 ```
 
 ## Fallback plan if Docker fails live

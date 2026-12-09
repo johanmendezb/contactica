@@ -6,7 +6,7 @@ status: draft
 confidence: proposed
 sources: []
 verified_at: n/a
-updated: 2026-12-07
+updated: 2026-12-09
 related: [META-index]
 ---
 
@@ -39,3 +39,4 @@ Architecture decision records. One ADR per decision, immutable once current exce
 | [ADR-0011](ADR-0011-ai-agents-human-approval.md) | AI agents with human approval and deterministic gates | proposed |
 | [ADR-0012](ADR-0012-availability-layers.md) | Availability layers and zero-downtime strategy | proposed |
 | [ADR-0013](ADR-0013-ai-harness-hub-and-spoke.md) | AI harness with hub-and-spoke agents | proposed |
+| [ADR-0014](ADR-0014-feature-flags.md) | Feature flags: deploy is not release (OpenFeature, Azure App Configuration) | proposed |

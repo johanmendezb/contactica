@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getFormById, getProductById } from '@/lib/content';
+import { flagEnabled } from '@/lib/flags';
 import { log } from '@/lib/log';
 import { toPlainText } from '@/lib/sanitize';
 import type { FormBlockItem, ProductHighlightItem } from '@/lib/types';
@@ -30,7 +31,8 @@ export async function FormBlock({ item }: { item: FormBlockItem }) {
   return <FormSection form={form} heading={item.heading ?? form.name ?? null} successMessage={item.success_message ?? form.success_message ?? null} />;
 }
 
-export function FormSection({
+/** Flag `lead-form-v2` picks the form variant on the server; OFF renders v1. */
+export async function FormSection({
   form,
   heading,
   successMessage,
@@ -39,6 +41,7 @@ export function FormSection({
   heading: string | null;
   successMessage: string | null;
 }) {
+  const variant = (await flagEnabled('lead-form-v2')) ? 'v2' : 'v1';
   return (
     <section id="contacto" className="form-section">
       {heading ? <h2>{heading}</h2> : null}
@@ -47,6 +50,7 @@ export function FormSection({
         formKey={form.key}
         formVersion={form.version}
         successMessage={successMessage}
+        variant={variant}
         consent={{ version: form.consent_text.version, html: sanitizeRichText(form.consent_text.body) }}
         fields={form.fields.map((f) => ({
           name: f.name,

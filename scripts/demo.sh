@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Demo rehearsal: the whole lead story in one run (page, lead, CRM down, recovery, idempotency, delivery package).
+# Demo rehearsal: the whole lead story in one run (page, lead, CRM down, recovery, CRM delivery flag off/on, idempotency, delivery package).
 # Prerequisite: `pnpm demo:up` (stack + application containers). Usage: `pnpm demo` or `bash scripts/demo.sh`.
 # Headings are in Spanish because the script is shown live to a Spanish-speaking audience.
 set -euo pipefail
@@ -54,6 +54,7 @@ show_outbox() {
 }
 
 crm_mode none >/dev/null
+node scripts/flags.mjs set lead-crm-delivery default >/dev/null
 
 bold "1. La pagina se renderiza desde el CMS (Directus)"
 curl -fsS "$WEB/" | grep -o '<title>[^<]*</title>'
@@ -85,6 +86,23 @@ wait_status "$ID2" delivered
 show_outbox "$ID2"
 sql "SELECT attempt_no, outcome, error_class, crm_response_code FROM lead_delivery_attempt WHERE submission_id = '$ID2' ORDER BY attempt_no"
 echo "Leads en el CRM con este id: $(crm_count "$ID2")"
+
+bold "5b. Apagar la entrega al CRM sin desplegar (feature flag lead-crm-delivery)"
+node scripts/flags.mjs set lead-crm-delivery off
+sleep 2 # el worker relee el flag en cada ciclo (cache de 1 s)
+KEY4=$(uuidgen)
+R4=$(submit_lead "$KEY4" "Carla Demo")
+echo "$R4"
+ID4=$(id_of "$R4")
+sleep 3
+echo "Con el flag apagado el lead sigue aceptado y espera en el outbox:"
+show_outbox "$ID4"
+echo "Leads en el CRM con este id: $(crm_count "$ID4")"
+[ "$(sql_value "SELECT status FROM lead_submission WHERE id = '$ID4'")" = "pending_delivery" ] && echo "pending_delivery: OK (nada se pierde)"
+node scripts/flags.mjs set lead-crm-delivery on
+wait_status "$ID4" delivered
+show_outbox "$ID4"
+echo "Flag encendido: el backlog se drena solo. Leads en el CRM con este id: $(crm_count "$ID4")"
 
 bold "6. Reenvio con la misma Idempotency-Key: mismo id, sigue habiendo un solo registro"
 R3=$(submit_lead "$KEY2" "Beto Demo")

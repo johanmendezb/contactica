@@ -217,7 +217,8 @@ function newSlide(i, master = "CONTENT") {
     chip(s, `${i + 1}  ${t}`, x, y, w, 0.65, { size: 13 });
     if (i < n - 1) arrow(s, x + w + 0.03, y + 0.325, gap - 0.06);
   });
-  chip(s, c.rollback, MX, 5.2, 5.6, 0.4, { size: 13, fill: C.warnTint, line: C.warn, color: C.warn });
+  chip(s, c.rollback, MX, 5.2, 5.0, 0.4, { size: 13, fill: C.warnTint, line: C.warn, color: C.warn });
+  chip(s, c.flags, MX + 5.2, 5.2, CW - 5.2, 0.4, { size: 13 });
   takeawaysRow(s, d.bullets, 5.85, 1.0);
 }
 

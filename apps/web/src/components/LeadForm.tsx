@@ -18,6 +18,8 @@ interface Props {
   fields: FieldView[];
   consent: { version: number; html: string };
   successMessage: string | null;
+  /** Feature flag `lead-form-v2` (ADR-0014), evaluated on the server. v1 is the default and the OFF behavior. */
+  variant?: 'v1' | 'v2';
 }
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
@@ -31,7 +33,10 @@ function readUtm(): Record<string, string> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-export function LeadForm({ siteId, formKey, formVersion, fields, consent, successMessage }: Props) {
+export function LeadForm({ siteId, formKey, formVersion, fields, consent, successMessage, variant = 'v1' }: Props) {
+  const [step, setStep] = useState<1 | 2>(1);
+  const formEl = useRef<HTMLFormElement>(null);
+  const twoStep = variant === 'v2';
   const [status, setStatus] = useState<Status>('idle');
   const [message, setMessage] = useState('');
   // One Idempotency-Key per submit attempt. It is reused while the outcome of the last attempt is
@@ -40,6 +45,11 @@ export function LeadForm({ siteId, formKey, formVersion, fields, consent, succes
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (twoStep && step === 1) {
+      // v2: the first submit gesture (button or Enter) only validates step 1 and moves on.
+      if (formEl.current?.reportValidity()) setStep(2);
+      return;
+    }
     const data = new FormData(e.currentTarget);
     const values: Record<string, string | boolean> = {};
     for (const f of fields) {
@@ -92,36 +102,42 @@ export function LeadForm({ siteId, formKey, formVersion, fields, consent, succes
     );
   }
 
-  return (
-    <form onSubmit={onSubmit} className="lead-form" noValidate={false} data-testid="lead-form">
-      {fields.map((f) => {
-        const id = `${formKey}-${f.name}`;
-        return (
-          <div key={f.name} className={f.type === 'checkbox' ? 'field field-check' : 'field'}>
-            {f.type === 'select' ? (
-              <>
-                <label htmlFor={id}>{f.label}</label>
-                <select id={id} name={f.name} required={f.required} defaultValue="">
-                  <option value="" disabled>Selecciona una opción</option>
-                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </>
-            ) : f.type === 'textarea' ? (
-              <>
-                <label htmlFor={id}>{f.label}</label>
-                <textarea id={id} name={f.name} required={f.required} rows={4} />
-              </>
-            ) : f.type === 'checkbox' ? (
-              <label htmlFor={id}><input id={id} name={f.name} type="checkbox" required={f.required} /> {f.label}</label>
-            ) : (
-              <>
-                <label htmlFor={id}>{f.label}</label>
-                <input id={id} name={f.name} type={INPUT_TYPE[f.type] ?? 'text'} required={f.required} autoComplete={f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : undefined} />
-              </>
-            )}
-          </div>
-        );
-      })}
+  const renderField = (f: FieldView) => {
+    const id = `${formKey}-${f.name}`;
+    return (
+      <div key={f.name} className={f.type === 'checkbox' ? 'field field-check' : 'field'}>
+        {f.type === 'select' ? (
+          <>
+            <label htmlFor={id}>{f.label}</label>
+            <select id={id} name={f.name} required={f.required} defaultValue="">
+              <option value="" disabled>Selecciona una opción</option>
+              {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </>
+        ) : f.type === 'textarea' ? (
+          <>
+            <label htmlFor={id}>{f.label}</label>
+            <textarea id={id} name={f.name} required={f.required} rows={4} />
+          </>
+        ) : f.type === 'checkbox' ? (
+          <label htmlFor={id}><input id={id} name={f.name} type="checkbox" required={f.required} /> {f.label}</label>
+        ) : (
+          <>
+            <label htmlFor={id}>{f.label}</label>
+            <input id={id} name={f.name} type={INPUT_TYPE[f.type] ?? 'text'} required={f.required} autoComplete={f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : undefined} />
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // v2 splits the same fields into two steps: the first half of the plain fields, then the rest plus consent.
+  const plain = fields.filter((f) => f.type !== 'checkbox');
+  const firstStep = plain.slice(0, Math.ceil(plain.length / 2));
+  const secondStep = fields.filter((f) => !firstStep.includes(f));
+
+  const closing = (
+    <>
       {/* Honeypot: invisible to people and assistive technology, tempting to bots. */}
       <div className="hp" aria-hidden="true">
         <label>Sitio web <input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
@@ -135,6 +151,30 @@ export function LeadForm({ siteId, formKey, formVersion, fields, consent, succes
       <button type="submit" className="btn" disabled={status === 'submitting'}>
         {status === 'submitting' ? 'Enviando...' : 'Enviar'}
       </button>
+    </>
+  );
+
+  return (
+    <form ref={formEl} onSubmit={onSubmit} className="lead-form" noValidate={false} data-testid="lead-form" data-variant={variant}>
+      {twoStep ? (
+        <>
+          <fieldset hidden={step !== 1} className="step" data-step="1">
+            <legend>Paso 1 de 2: tus datos</legend>
+            {firstStep.map(renderField)}
+            <button type="submit" className="btn">Siguiente</button>
+          </fieldset>
+          <fieldset hidden={step !== 2} className="step" data-step="2">
+            <legend>Paso 2 de 2: confirma</legend>
+            {secondStep.map(renderField)}
+            {closing}
+          </fieldset>
+        </>
+      ) : (
+        <>
+          {fields.map(renderField)}
+          {closing}
+        </>
+      )}
       <p role="alert" className="form-error">{status === 'error' ? message : ''}</p>
     </form>
   );

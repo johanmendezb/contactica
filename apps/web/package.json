@@ -10,13 +10,14 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "pnpm build:local && playwright test",
-    "prebuild": "pnpm --filter @contactica/lead-contract build",
-    "pretypecheck": "pnpm --filter @contactica/lead-contract build",
+    "prebuild": "pnpm --filter @contactica/lead-contract build && pnpm --filter @contactica/feature-flags build",
+    "pretypecheck": "pnpm --filter @contactica/lead-contract build && pnpm --filter @contactica/feature-flags build",
     "build:local": "pnpm prebuild && node --env-file=../../.env node_modules/next/dist/bin/next build",
     "start:local": "node --env-file=../../.env node_modules/next/dist/bin/next start --port 3000",
     "e2e:run": "playwright test"
   },
   "dependencies": {
+    "@contactica/feature-flags": "workspace:*",
     "@contactica/lead-contract": "workspace:*",
     "ioredis": "^5.4.2",
     "next": "16.5.1",

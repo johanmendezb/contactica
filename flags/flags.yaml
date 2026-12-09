@@ -1,0 +1,57 @@
+# Feature flag registry (source of truth, reviewed in pull requests). Schema and rules: docs/40-architecture/feature-flags.md
+# Checked by scripts/check-flags.mjs in CI. Every flag declares what happens when it is OFF in production.
+# Types: release | ops-kill-switch | experiment | permission. Release flags expire within 60 days of creation.
+flags:
+  - key: lead-crm-delivery
+    type: ops-kill-switch
+    owner: platform-team
+    description: Lets the lead worker deliver outbox rows to the CRM.
+    default: true
+    off_behavior: >-
+      The worker stops claiming outbox rows and logs "delivery paused by flag". The web app keeps accepting
+      leads (HTTP 202) and they wait safely in the outbox as pending_delivery. Nothing is lost or dropped.
+    needs_special_handling:
+      required: true
+      notes: >-
+        In-flight state: rows already claimed finish their attempt. The backlog drains automatically when the
+        flag is ON again (idempotent upsert, no duplicates). Alert on the age of the oldest pending outbox row
+        so a pause is never forgotten. Tell the CRM owner before pausing for longer than one business hour.
+    affects_cache: false
+    cache_tags: []
+    created: 2026-12-09
+    expires: null
+    removal_ticket: null
+  - key: lead-form-v2
+    type: release
+    owner: web-team
+    description: Two-step layout of the lead form (new UI shipped dark).
+    default: false
+    off_behavior: >-
+      The form v1 renders (single step, same fields, same endpoint and payload). v1 stays in the code until
+      this flag is removed, so turning v2 off is always safe.
+    needs_special_handling:
+      required: false
+      notes: Same API contract in both versions. A visitor mid-form may see the layout change on reload only.
+    affects_cache: true
+    cache_tags: [flags, forms]
+    created: 2026-12-09
+    expires: 2027-02-07
+    removal_ticket: TICKET-TBD
+  - key: third-party-tags
+    type: ops-kill-switch
+    owner: marketing
+    description: Allows the tag manager (GTM) to load after the visitor consents.
+    default: true
+    off_behavior: >-
+      GTM is not loaded even when the visitor accepted cookies. The consent banner and the consent choice
+      still work. Used when a tag degrades Core Web Vitals or breaks a page.
+    needs_special_handling:
+      required: true
+      notes: >-
+        Marketing loses analytics and campaign attribution while OFF: warn them before and after. Every page
+        that renders the layout is revalidated on toggle so the change reaches all visitors.
+    affects_cache: true
+    cache_tags: [flags]
+    created: 2026-12-09
+    expires: null
+    removal_ticket: null

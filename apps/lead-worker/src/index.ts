@@ -1,8 +1,10 @@
+import { initFlags, isEnabled } from '@contactica/feature-flags';
+import { Redis } from 'ioredis';
 import pg from 'pg';
 import { HttpCrmAdapter } from './adapter.js';
 import { loadConfig } from './config.js';
 import { createHealthServer } from './health.js';
-import { log } from './log.js';
+import { log, type LogFields } from './log.js';
 import { startLoop } from './worker.js';
 
 const config = loadConfig();
@@ -19,7 +21,13 @@ health.listen(config.healthPort, () =>
     maxAttempts: config.maxAttempts,
   }),
 );
-const loop = startLoop({ pool, adapter, settings: config });
+// Feature flags (ADR-0014): runtime overrides come from Redis locally; without REDIS_URL the registry defaults apply.
+const redis = config.redisUrl
+  ? new Redis(config.redisUrl, { maxRetriesPerRequest: 1, connectTimeout: 1000, commandTimeout: 500, lazyConnect: false })
+  : null;
+redis?.on('error', () => undefined); // an unreachable Redis falls back to registry defaults (logged once by the flags package)
+await initFlags({ redis, cacheTtlMs: 1000, logger: (msg, fields) => log('warn', msg, fields as LogFields) });
+const loop = startLoop({ pool, adapter, settings: config, deliveryEnabled: () => isEnabled('lead-crm-delivery') });
 
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {
@@ -29,6 +37,7 @@ async function shutdown(signal: string): Promise<void> {
   await loop.stop(); // finishes the in-flight batch, claims nothing new
   health.close();
   await pool.end();
+  redis?.disconnect();
   log('info', 'shutdown complete');
   process.exit(0);
 }

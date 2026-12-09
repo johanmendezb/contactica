@@ -13,6 +13,7 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY packages/lead-contract/package.json packages/lead-contract/
+COPY packages/feature-flags/package.json packages/feature-flags/
 RUN pnpm install --frozen-lockfile --filter "@contactica/web..."
 
 FROM deps AS build
@@ -25,9 +26,11 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_TELEMETRY_DISABLED=1
 COPY tsconfig.base.json ./
 COPY packages/lead-contract packages/lead-contract
+COPY packages/feature-flags packages/feature-flags
+COPY flags flags
 COPY seo/redirect-map.csv seo/redirect-map.csv
 COPY apps/web apps/web
-RUN pnpm --filter @contactica/lead-contract build && pnpm --filter @contactica/web exec next build
+RUN pnpm --filter @contactica/lead-contract build && pnpm --filter @contactica/feature-flags build && pnpm --filter @contactica/web exec next build
 
 FROM node:22-alpine AS runtime
 ARG NEXT_DEPLOYMENT_ID=local
@@ -42,6 +45,8 @@ WORKDIR /app
 COPY --from=build --chown=10001:10001 /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=10001:10001 /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=10001:10001 /repo/apps/web/public ./apps/web/public
+# Flag registry (ADR-0014): read at runtime from /app/flags/flags.yaml (FLAGS_REGISTRY_PATH overrides).
+COPY --from=build --chown=10001:10001 /repo/flags ./flags
 # Writable cache directory (mounted as an emptyDir in Kubernetes, which runs with a read-only root filesystem).
 RUN mkdir -p apps/web/.next/cache && chown -R 10001:10001 apps/web/.next/cache
 USER 10001

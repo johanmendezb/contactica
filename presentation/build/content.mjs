@@ -18,9 +18,9 @@ export const S = {
       ["Previsualización", "Modo borrador", "El editor ve antes de publicar"] ],
       chain: ["Inventario de URLs", "Mapa 301", "Metadatos", "Sitemap por sitio", "JSON-LD", "Presupuesto de rendimiento"] },
     s6: { left: "Contenido (Directus): 8 entidades", right: "Leads (base aparte): 3 tablas", states: ["pending_delivery", "failed_retrying", "delivered", "dead_letter"], statesLbl: "Estados del lead" },
-    s7: { orderTitle: "Orden de aplicación fijo", order: ["Migraciones aditivas", "Nuevo despliegue verde", "Pruebas de humo", "Un solo cambio de tráfico", "Observación"], rollback: "Si falla: reversa en segundos al azul" },
+    s7: { orderTitle: "Orden de aplicación fijo", order: ["Migraciones aditivas", "Nuevo despliegue verde", "Pruebas de humo", "Un solo cambio de tráfico", "Observación"], rollback: "Si falla: reversa en segundos al azul", flags: "Desplegar no es liberar: feature flags con apagado sin deploy" },
     s8: { steps: [
-      ["Enviar un lead", "202 aceptado"], ["CRM en modo caído", "el CRM responde error"], ["Enviar otro lead", "sigue aceptado"], ["Consultar la base", "failed_retrying"], ["CRM de vuelta", "el worker reintenta"], ["Entregado una sola vez", "sin duplicados"], ["Paquete de entrega", "release.json"] ],
+      ["Enviar un lead", "202 aceptado"], ["CRM caído o flag apagado", "el lead espera"], ["Enviar otro lead", "sigue aceptado"], ["Consultar la base", "failed_retrying"], ["CRM de vuelta", "el worker reintenta"], ["Entregado una sola vez", "sin duplicados"], ["Paquete de entrega", "release.json"] ],
       inside: "Lo que ocurre por dentro", planB: "Plan B: salida grabada", planBsub: "capturas y salida de terminal de cada paso" },
     s9: { segs: [
       ["0-5 min", "Declarar y asignar roles", "Puente abierto"],
@@ -63,9 +63,9 @@ export const S = {
       ["Preview", "Draft mode", "Editors see it before publishing"] ],
       chain: ["URL inventory", "301 map", "Metadata", "Sitemap per site", "JSON-LD", "Performance budget"] },
     s6: { left: "Content (Directus): 8 entities", right: "Leads (separate database): 3 tables", states: ["pending_delivery", "failed_retrying", "delivered", "dead_letter"], statesLbl: "Lead states" },
-    s7: { orderTitle: "Fixed apply order", order: ["Additive migrations", "New green deployment", "Smoke tests", "One traffic switch", "Observation"], rollback: "If it fails: back to blue in seconds" },
+    s7: { orderTitle: "Fixed apply order", order: ["Additive migrations", "New green deployment", "Smoke tests", "One traffic switch", "Observation"], rollback: "If it fails: back to blue in seconds", flags: "Deploy is not release: feature flags, off without a deploy" },
     s8: { steps: [
-      ["Submit a lead", "202 accepted"], ["CRM in down mode", "the CRM returns errors"], ["Submit another lead", "still accepted"], ["Query the database", "failed_retrying"], ["CRM back up", "the worker retries"], ["Delivered once", "no duplicates"], ["Delivery package", "release.json"] ],
+      ["Submit a lead", "202 accepted"], ["CRM down or flag off", "the lead waits"], ["Submit another lead", "still accepted"], ["Query the database", "failed_retrying"], ["CRM back up", "the worker retries"], ["Delivered once", "no duplicates"], ["Delivery package", "release.json"] ],
       inside: "What happens inside", planB: "Plan B: recorded output", planBsub: "screenshots and terminal output of each step" },
     s9: { segs: [
       ["0-5 min", "Declare and assign roles", "Bridge open"],

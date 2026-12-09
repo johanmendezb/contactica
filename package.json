@@ -2,7 +2,9 @@
   "name": "contactica",
   "private": true,
   "packageManager": "pnpm@10.19.0",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "deck:build": "node presentation/build/build-all.mjs",
     "docs:check": "node scripts/docs-check.mjs",
@@ -26,7 +28,10 @@
     "demo:down": "docker compose --profile app down",
     "crm:dev": "pnpm --filter @contactica/mock-crm dev",
     "worker:dev": "pnpm --filter @contactica/lead-worker dev",
-    "demo": "bash scripts/demo.sh"
+    "demo": "bash scripts/demo.sh",
+    "flags:set": "node scripts/flags.mjs set",
+    "flags:list": "node scripts/flags.mjs list",
+    "flags:check": "node scripts/check-flags.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
@@ -36,6 +41,7 @@
     "prettier": "^3.4.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.2",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "yaml": "^2.9.1"
   }
 }

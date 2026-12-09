@@ -148,6 +148,7 @@ A la derecha, los leads, en otra base. La razón es doble: nadie más toca los d
 - Validamos calidad, esquema, seguridad y rendimiento antes de la entrega
 - Una imagen, construida una vez, identificada por digest
 - El proveedor aplica; nosotros nunca tenemos credenciales de producción
+- Desplegar no es liberar: feature flags con apagado sin deploy
 
 **Visual**
 Versión simplificada (6 nodos) de `docs/70-operations/ci-cd-pipeline.md` (diagrama "The diagram"): 1 Pull request con puertas bloqueantes (pruebas, esquema, accesibilidad, Lighthouse, mapa 301, secretos y dependencias), 2 Construir una vez y firmar, 3 Ensayo en staging con reversión, 4 Paquete de entrega con evidencia, 5 Aprobación, 6 El proveedor aplica y verificamos con chequeos externos. Flecha de retorno: "falla: digest anterior". Referencia de contenido del paquete: `docs/70-operations/delivery-package.md`, sección "Layout".
@@ -159,6 +160,8 @@ GitHub Actions valida todo de nuestro lado. En cada pull request, de forma bloqu
 
 El resultado es un paquete versionado e inmutable: manifiestos con digests, migraciones, instantánea del esquema, pruebas de humo que el proveedor corre sin acceso a nuestro repositorio, pasos de reversión y un directorio de evidencia. Evidencia en lugar de confianza. Así reducimos bloqueos: el proveedor sabe qué cambia y cómo deshacerlo. El orden de aplicación es fijo: migraciones aditivas, nuevo despliegue verde, pruebas de humo, un solo cambio de tráfico, aprobado una vez, observación; el verde ya se verificó antes del tráfico y la reversa tarda segundos. Si algo falla, se vuelve al digest anterior. Las bases de datos solo avanzan; la reversión es la versión N-1 de la aplicación, compatible con el esquema ampliado.
 
+Desplegar no es liberar. Lo nuevo o riesgoso sale detrás de una feature flag que apagamos en producción sin deploy ni ticket al proveedor, con un rol acotado acordado en el RACI y cada cambio auditado. Cada flag declara qué pasa al apagarse: un simulador de cotización o una billetera nueva necesitan manejo especial, y se diseñan para eso antes de salir. Blue/green revierte un despliegue; la flag apaga una sola función después.
+
 **Timing:** 3 min
 
 **Transition:** Mejor que describirlo, se los muestro funcionando.
@@ -169,7 +172,7 @@ El resultado es un paquete versionado e inmutable: manifiestos con digests, migr
 
 **On-slide text**
 - 1. Lead aceptado y entregado
-- 2. CRM caído: el visitante recibe "aceptado", el lead espera
+- 2. CRM caído o flag apagada: el visitante recibe "aceptado", el lead espera
 - 3. CRM de vuelta: entrega sin duplicados
 - 4. El paquete de entrega, por dentro
 
@@ -179,7 +182,7 @@ Pantalla compartida, no diapositiva estática: terminal y página del CRM simula
 **Speaker notes**
 Voy a cambiar a mi pantalla. Tengo a la izquierda una terminal y a la derecha la página de un CRM simulado que se refresca cada dos segundos.
 
-Paso uno: envío un lead por el formulario. Recibo "aceptado" y en segundos aparece en el CRM. Paso dos: apago el CRM, que ahora responde error. Envío otro lead. El visitante recibe igualmente "aceptado", porque el lead ya está guardado de forma duradera. En la consulta a la base se ve el estado fallo con reintento y la siguiente hora de reintento. Paso tres: enciendo el CRM. El worker reintenta, el lead pasa a entregado y en el CRM aparece una sola vez, con versión uno, sin duplicados, porque el identificador del lead viaja como clave idempotente. Paso cuatro: genero el paquete de entrega y les muestro su contenido: el archivo de versión con digests, las migraciones, los pasos de reversión y la evidencia de pruebas, seguridad y rendimiento. Es lo que recibiría el proveedor.
+Paso uno: envío un lead por el formulario. Recibo "aceptado" y en segundos aparece en el CRM. Paso dos: apago el CRM, que ahora responde error. Envío otro lead. El visitante recibe igualmente "aceptado", porque el lead ya está guardado de forma duradera. En la consulta a la base se ve el estado fallo con reintento y la siguiente hora de reintento. Variante: en vez de apagar el CRM, apago la entrega al CRM con una flag; el lead se acepta y espera, y al encenderla se entrega. Paso tres: enciendo el CRM. El worker reintenta, el lead pasa a entregado y en el CRM aparece una sola vez, con versión uno, sin duplicados, porque el identificador del lead viaja como clave idempotente. Paso cuatro: genero el paquete de entrega y les muestro su contenido: el archivo de versión con digests, las migraciones, los pasos de reversión y la evidencia de pruebas, seguridad y rendimiento. Es lo que recibiría el proveedor.
 
 Dos aclaraciones honestas: el CRM es un simulador, el real lo definimos con ustedes; y este mecanismo protege los leads que llegan a nuestro origen. Lo que bloquee el firewall antes no llega, y por eso la siguiente sección trata de eso.
 
@@ -202,7 +205,7 @@ Línea de tiempo horizontal 0-60 con cinco tramos (0-5 declarar y roles; 5-15 ac
 **Speaker notes**
 Minuto 0 a 5: declaro el P0 sin esperar certeza, porque declarar y bajar de nivel es barato y declarar tarde no. Nombro roles: comandante, líder técnico, enlace con el proveedor, una sola voz de comunicaciones y un escriba. Abro un único puente y pido congelar cambios en el borde. Minuto 5 a 15: con nuestros monitores externos, que no dependen del proveedor, acoto qué rutas y regiones fallan, pido el registro de cambios y cruzo horarios. Sale el primer parte, con hechos y sin hora estimada inventada. Minuto 15 a 30: pido el retroceso: redesplegar la última versión buena de la configuración del borde o pasar la regla del WAF a modo detección. Como la propagación puede tardar hasta unos veinte minutos, no canto victoria temprano. Activo la ruta alterna de contacto. Minuto 30 a 60: verifico por el borde real, pruebo un lead de extremo a extremo y envío el parte de recuperación.
 
-Con el proveedor destrabo la coordinación con un acuerdo previo: runbook conjunto, calendario de cambios y pruebas de contrato tras cualquier cambio. Una verdad incómoda: los leads bloqueados por el WAF nunca llegaron a nosotros, y lo decimos y lo cuantificamos con sus registros. Después, post-mortem sin culpas con línea de tiempo, impacto, causa y acciones con dueño.
+Con el proveedor destrabo la coordinación con un acuerdo previo: runbook conjunto, calendario de cambios y pruebas de contrato tras cualquier cambio. Una verdad incómoda: los leads bloqueados por el WAF nunca llegaron a nosotros, y lo decimos y lo cuantificamos con sus registros. Un interruptor de apagado (kill switch) es otra opción de mitigación. Después, post-mortem sin culpas con línea de tiempo, impacto, causa y acciones con dueño.
 
 **Timing:** 3.5 min
 

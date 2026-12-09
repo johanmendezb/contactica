@@ -6,8 +6,8 @@ status: draft
 confidence: proposed
 sources: [docs/10-product/case-analysis.md, docs/40-architecture/external-verification.md]
 verified_at: n/a
-updated: 2026-12-08
-related: [OPS-delivery-package, OPS-ci-cd, OPS-edge-change-governance, OPS-raci, OPS-observability, ARCH-availability]
+updated: 2026-12-09
+related: [ARCH-feature-flags, ADR-0014-feature-flags, OPS-delivery-package, OPS-ci-cd, OPS-edge-change-governance, OPS-raci, OPS-observability, ARCH-availability]
 ---
 
 # Release process
@@ -24,6 +24,15 @@ Case fact: every production release needs formal approval and coordination with 
 | Contract (database) | Dropping or tightening columns after expand | Its own release, only after no running version uses the old shape | Fix forward (no undo) | Verified by N-1 compatibility checks in CI |
 
 Decision: Directus and the lead-worker use the plain Kubernetes rolling update (platform default, not a second release strategy; they are not on the public request path). When in doubt, classify up. An expand migration is always High, even if the code change is tiny.
+
+## Deploy is not release: feature flags
+
+Decision ([ADR-0014](../90-decisions/ADR-0014-feature-flags.md)): a deploy puts code in production; a release exposes it. New or risky features (a new form, a new integration, a new third-party script) ship **dark behind a flag** and are enabled afterwards by their owner. This gives a second, smaller rollback lever next to the blue/green switch.
+
+- The change request lists each new flag with its `off_behavior` (from `flags/flags.yaml`) and who enables it. Shipping dark is a deploy-level approval; enabling a flag is the owner's go-live decision, recorded in the release note.
+- Turning a flag **off** in production needs no deploy and no provider ticket: our on-call uses the scoped role (see [RACI](ownership-raci.md)). Kill switches are pre-approved in the [P0 runbook](runbooks/p0-incident-runbook.md).
+- High risk classes that touch a user-visible feature or an integration should ship behind a flag by default. Database migrations are never behind a flag.
+- Flags are removed within 60 days; CI (`scripts/check-flags.mjs`) fails on expired release flags. Details: [feature flags](../40-architecture/feature-flags.md).
 
 ## Change request with the provider
 
@@ -61,6 +70,7 @@ Emergency fixes may bypass the freeze only with the approvals above and the shor
 - [ ] Staging rehearsal done with this exact package: smoke, E2E, edge contract tests, rollback
 - [ ] Risk class assigned; strategy matches
 - [ ] Migrations reviewed: expand only, N-1 compatible, fix-forward path written
+- [ ] New or risky feature is behind a registered flag with `off_behavior` written and tested in both states
 - [ ] Third-party script changes have owner sign-off (see [ADR-0010](../90-decisions/ADR-0010-third-party-scripts-and-consent.md))
 - [ ] Change request approved by both keys; window outside freezes
 - [ ] No pending or overlapping edge change on the joint calendar
@@ -77,6 +87,7 @@ Emergency fixes may bypass the freeze only with the approvals above and the shor
 
 ### After
 
+- [ ] Flags enabled in this release are observed through the window; removal ticket filed for release flags
 - [ ] Observation window completed with blue retained, then blue scaled to zero
 - [ ] External synthetic checks and CWV field data show no regression
 - [ ] Outbox age and dead letters normal

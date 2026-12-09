@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@contactica/feature-flags': fileURLToPath(new URL('../../packages/feature-flags/src/index.ts', import.meta.url)),
       '@contactica/lead-contract': fileURLToPath(new URL('../../packages/lead-contract/src/index.ts', import.meta.url)),
     },
   },

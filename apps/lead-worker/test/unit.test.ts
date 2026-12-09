@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runTick } from '../src/worker.js';
 import { backoffCeilingMs, backoffDelayMs } from '../src/backoff.js';
 import { CrmHttpError, CrmTimeoutError, classifyError } from '../src/classify.js';
 
@@ -46,5 +47,16 @@ describe('classifyError', () => {
   });
   it('error class never carries message text', () => {
     expect(JSON.stringify(classifyError(new Error('jane@example.com')))).not.toContain('jane');
+  });
+});
+
+describe('lead-crm-delivery flag in the tick', () => {
+  const pool = { query: () => Promise.reject(new Error('must not touch the database while paused')) } as never;
+  const adapter = { upsertLead: () => Promise.reject(new Error('must not deliver while paused')) } as never;
+  const settings = { workerId: 't', batch: 1, maxAttempts: 3, backoffBaseMs: 1, backoffCapMs: 1, lockTimeoutMs: 1000, pollMs: 10 };
+
+  it('OFF: nothing is claimed and the CRM is not called', async () => {
+    const r = await runTick({ pool, adapter, settings, deliveryEnabled: async () => false });
+    expect(r).toMatchObject({ paused: true, claimed: 0, delivered: 0 });
   });
 });

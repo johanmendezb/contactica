@@ -6,7 +6,7 @@ status: current
 confidence: proposed
 sources: []
 verified_at: n/a
-updated: 2026-12-08
+updated: 2026-12-09
 related: [STATE-start, STATE-backlog, STATE-delivery-plan]
 ---
 
@@ -41,6 +41,7 @@ Nothing is in production: this is a proposal. No application code exists yet.
 - Code slice (commits 33dd7ca, 22d8bbb, b43e6e8): Next.js 16.5.1 web, Directus 12.7 model (24/25 collections) with snapshot, bootstrap and seed, Flyway leads DB V1-V4, lead-worker with outbox, mock CRM. Verified by: typecheck, lint, unit tests (lead-contract 20, web 17, worker 17, mock-crm 6), web e2e 9/9, edge-contract 22/22 against the compose web container, `pnpm demo:up` from a clean `down -v`, `scripts/demo.sh` 7 steps in about 10 s.
 - Infra and CI: Kustomize base + overlays (kubeconform 50 valid, 0 invalid), Bicep skeleton (bicep build 0 errors), GitHub Actions ci/release/edge-contract (actionlint 0 findings), delivery package generator (SHA256SUMS verified).
 - Presentation (commit 23d2de3): 12-slide deck ES and EN as PPTX and PDF in presentation/dist/, speaker notes in PPTX, run of show. Verified by: visual review of rendered PDF pages, 12 notes slides per PPTX, traceability table in presentation/README.md (7 of 7 case asks).
+- Feature flags (2026-12-09, ADR-0014, "deploy is not release"): `flags/flags.yaml` registry, `@contactica/feature-flags` (OpenFeature server SDK, `RegistryRedisProvider`, Azure App Configuration stub, fail-safe `isEnabled`), `scripts/check-flags.mjs` gate in CI, `pnpm flags:set` and `flags:list`, flags `lead-crm-delivery`, `lead-form-v2`, `third-party-tags` wired in worker and web, `/api/flags/changed` revalidation, demo step 5b, docs and `feature-flag` skill. Verified by 19 package tests, worker and web tests for both states, `check-flags` ok (and failing on an expired flag with `FLAGS_TODAY`), `bash scripts/demo.sh` end to end on rebuilt images (flag off: 202 and `pending_delivery`, flag on: delivered, one CRM record), live toggle of `lead-form-v2` changing the served form variant, and docs:check with zero errors.
 
 ## In progress
 

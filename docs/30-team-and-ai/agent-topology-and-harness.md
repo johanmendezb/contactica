@@ -26,7 +26,7 @@ The **hub** is the orchestrator session run by an engineer. It owns the plan, sp
 | reviewer | Adversarial review of a diff | Higher | Read, read-only bash | `.claude/agents/reviewer.md` |
 | verifier | Runs gates and adversarial checks | Lower | Read, bash | `.claude/agents/verifier.md` |
 | docs-keeper | Keeps docs and indexes in sync | Lower | Read, edit | `.claude/agents/docs-keeper.md` |
-| content-migration, seo-audit, a11y-audit, incident-analyst, comms-drafter | On-demand, described in [AI agent workflow](ai-agent-workflow.md) | Lower | Per task | Skills (`seo-guard`, `a11y-check`, `incident-comms`); no dedicated agent file yet |
+| content-migration, seo-audit, a11y-audit, incident-analyst, comms-drafter | On-demand, described in [AI agent workflow](ai-agent-workflow.md) | Lower | Per task | Skills (`seo-guard`, `a11y-check`, `incident-comms`, `feature-flag`); no dedicated agent file yet |
 
 Spokes never talk to each other. All coordination goes through the hub. Why: one source of truth for the plan, every decision is auditable in one transcript, and there is no context drift from agents paraphrasing each other.
 
@@ -63,7 +63,7 @@ Small changes are done by the hub directly: one file or one area, no schema, edg
 | --- | --- | --- | --- | --- | --- | --- |
 | Plan | `/plan` | adr-writer (if a decision) | planner | `docs:check` on any doc touched | Engineer accepts plan | Plan in chat or issue |
 | Specify | `/spec` | adr-writer, directus-schema-change or flyway-migration as relevant | planner (spec mode) | `docs:check` | Lead for schema-impacting specs | `docs/60-specs/SPEC-*.md`, ADR |
-| Implement | `/build` | nextjs-block, directus-schema-change, flyway-migration, lead-pipeline, seo-guard, a11y-check | builder per area | lint, typecheck, tests, `cms:apply` idempotent, `redirects:check` | None until PR | Branch changes |
+| Implement | `/build` | nextjs-block, directus-schema-change, flyway-migration, lead-pipeline, feature-flag, seo-guard, a11y-check | builder per area | lint, typecheck, tests, `cms:apply` idempotent, `redirects:check` | None until PR | Branch changes |
 | Validate | `/review`, `/verify` | seo-guard, a11y-check | reviewer, verifier | Same gates as CI: lint, typecheck, test, `docs:check`, redirect map, schema diff, budgets, e2e | PR approval by a human owner | PR with gate evidence |
 | Document | `/docs-sync` | docs-keeper, adr-writer | docs-keeper | `docs:check` 0 errors | PR review | Updated docs, ADR row |
 | Release | `/release-package` | release-package | hub (verifier for gates) | Package manifest, evidence, rollback present | Client release board and provider approve and apply | Delivery package, release note |
@@ -112,7 +112,7 @@ Targets are not set; baselines come from the first weeks of use.
 ## 4. Honest limits
 
 - **Proven in this repo:** this repository was built with the hub-and-spoke pattern: an orchestrator session split work to builder, reviewer and verifier subagents with pinned models and `VEREDICTO:` lines, with `docs:check` and the test suites as gates (Case-independent fact about this repo).
-- **Scaffolded, not yet proven:** the slash commands, the ten skills, the five agent files and the hooks were written and the hooks were exercised with sample payloads. The commands and skills have not been run across a real feature by the team.
+- **Scaffolded, not yet proven:** the slash commands, the eleven skills, the five agent files and the hooks were written and the hooks were exercised with sample payloads. The commands and skills have not been run across a real feature by the team.
 - **Assumptions:** that the team uses Claude Code locally; that a Claude Code version supporting project commands, skills, subagents and hooks is available; that the approval and credential boundaries in the approval policy hold; that the fan-out rule of thumb is right. Command and skill names are our own definitions.
 - **Not covered:** the on-demand spokes have no agent files, only skills; the CI side (Claude Code GitHub Action, CodeRabbit) is described in [AI agent workflow](ai-agent-workflow.md) and not scaffolded here; secret detection in hooks is pattern-based and misses unusual formats (gitleaks in CI is the real gate).
 

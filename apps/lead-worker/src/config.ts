@@ -11,6 +11,8 @@ export interface WorkerConfig {
   lockTimeoutMs: number;
   healthPort: number;
   workerId: string;
+  /** Optional: runtime flag overrides (local and CI provider). Empty uses registry defaults. */
+  redisUrl: string;
 }
 
 function num(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -40,6 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     crmTimeoutMs: num(env, 'WORKER_CRM_TIMEOUT_MS', 5000),
     lockTimeoutMs: num(env, 'WORKER_LOCK_TIMEOUT_MS', 5 * 60_000),
     healthPort: num(env, 'WORKER_HEALTH_PORT', 4020),
+    redisUrl: env.REDIS_URL ?? '',
     workerId: env.WORKER_ID ?? `${env.HOSTNAME ?? 'worker'}-${process.pid}`,
   };
 }
