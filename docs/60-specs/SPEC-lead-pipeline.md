@@ -5,7 +5,7 @@ title: "Lead delivery pipeline: worker and mock CRM"
 status: draft
 confidence: verified-code
 sources: [apps/lead-worker, apps/mock-crm, db/leads/migrations, docs/20-domain/lead-lifecycle.md, docs/90-decisions/ADR-0006-lead-capture-outbox.md]
-verified_at: 92ad30b
+verified_at: 33dd7ca
 updated: 2026-12-08
 related: [DOM-lead-lifecycle, DATA-leads-database, ADR-0006-lead-capture-outbox]
 ---

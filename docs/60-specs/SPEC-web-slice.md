@@ -5,7 +5,7 @@ title: "Web slice: Next.js app on Directus and the leads database"
 status: draft
 confidence: verified-code
 sources: [apps/web, packages/lead-contract, db/leads/migrations, docs/40-architecture/rendering-and-caching.md, docs/40-architecture/security.md, docs/90-decisions/ADR-0010-third-party-scripts-and-consent.md]
-verified_at: 92ad30b
+verified_at: 33dd7ca
 updated: 2026-12-08
 related: [ARCH-rendering, ARCH-security, DOM-lead-lifecycle, DATA-content-model, SPEC-lead-pipeline, ADR-0010-third-party-scripts-and-consent]
 ---

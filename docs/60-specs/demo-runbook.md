@@ -5,7 +5,7 @@ title: "Demo runbook: one command, seven steps"
 status: current
 confidence: verified-code
 sources: [scripts/demo.sh, docker-compose.yml, package.json, apps/lead-worker/README.md, docs/60-specs/SPEC-lead-pipeline.md, docs/60-specs/SPEC-web-slice.md]
-verified_at: 9b74304
+verified_at: 22d8bbb
 updated: 2026-12-08
 related: [SPEC-lead-pipeline, SPEC-web-slice, OPS-delivery-package]
 ---
