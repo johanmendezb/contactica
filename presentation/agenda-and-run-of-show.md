@@ -1,15 +1,15 @@
 # Agenda and run of show
 
-Presenter: the technical lead of the project. Format: 30 minutes of presentation, then 30 minutes of Q&A. Audience: client technical team, direction, Marketing (VP), Data, Analytics, Media. Slide content and speaker notes are in [deck.es.md](deck.es.md) (presented) and [deck.en.md](deck.en.md).
+Presenter: Johan Méndez. Format: 30 minutes of presentation, then 30 minutes of Q&A. Audience: client technical team, direction, Marketing (VP), Data, Analytics, Media. Slide content and speaker notes are in [deck.es.md](deck.es.md) (presented) and [deck.en.md](deck.en.md).
 
 ## Minute by minute
 
 | Clock | Slide | Min | Cue | Audience focus |
 |---|---|---|---|---|
-| 00:00 | 1. Modernizamos el portal sin un solo apagón, ruta por ruta | 1 | Agenda, announce the demo at about minute 17 | All |
+| 00:00 | 1. Modernizamos el portal ruta por ruta, sin detener la operación | 1 | Agenda, announce the demo at about minute 17 | All |
 | 01:00 | 2. El problema es de negocio: velocidad, posicionamiento y leads que no podemos perder | 2 | Name the SLO figures as proposals | Direction, Marketing |
 | 03:00 | 3. Una arquitectura pequeña y desacoplada, con una frontera clara con el proveedor | 2.5 | Say "CMS down does not take the site down" | Technical, Direction |
-| 05:30 | 4. Migramos ruta por ruta: nunca hay un apagón | 2.5 | Say "zero downtime is a property of the mechanism" | Technical, Direction |
+| 05:30 | 4. Migramos ruta por ruta, sin detener la operación | 2.5 | Say "zero downtime is a property of the mechanism" | Technical, Direction |
 | 08:00 | 5. Protegemos el SEO con un inventario, redirecciones probadas y el mismo URL siempre que sea posible | 2.5 | Name tag owners (Marketing, Data, Media) explicitly | Marketing, Data, Analytics, Media |
 | 10:30 | 6. Dos bases con dueños distintos: el contenido en Directus y los leads con transacción y cola | 2.5 | Last sentence sets up the demo | Data, Technical |
 | 13:00 | 7. Entregamos al proveedor un paquete con evidencia, ensayado y reversible | 3 | End on "let me show it working" | Technical |
@@ -62,6 +62,6 @@ If running early, do not add content: open the Q&A early.
 
 ## Roles in the room
 
-- Presenter: the technical lead of the project.
+- Presenter: Johan Méndez.
 - Timekeeper: someone on the team (or a phone timer) signals at 16:00 and 23:30.
 - Q&A: answers are prepared in the private Q&A prep; answer in under 90 seconds, then invite a follow-up.

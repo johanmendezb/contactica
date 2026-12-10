@@ -38,7 +38,7 @@ Ask identifiers follow `docs/10-product/case-analysis.md`, section 3.
 | C4: post-mortem deliverable | 9 |
 | C5: distribution for 1 Mid and 1 Junior | 10 |
 | C6 to C8: AI agents, tools, MCPs, rules, CI integration, human controls | 11 |
-| Roadmap and decisions required from the client | 12 |
+| Roadmap and quarter success measures | 12 |
 | Live demo (lead survives CRM outage, delivery package) | 8 |
 
 Coverage: all 7 explicit asks (migration and coexistence, schemas/ERD, SEO, CI/CD, P0, Mid/Junior distribution, AI agents) have a dedicated slide.

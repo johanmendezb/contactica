@@ -56,6 +56,17 @@ These are the journeys that, if broken, cost revenue or ranking. `@critical` mar
 | 12 | Search or simulator (only if built) | Request-dependent page |
 | 13 | Static fallback page contains the phone and WhatsApp contact | Last resort path |
 
+## Who owns what
+
+Decision: every engineer writes unit tests for their own code (Definition of Done). The other layers have one owner each; the full ownership model is in [Team ownership](../30-team-and-ai/team-ownership.md).
+
+| Owner | Tests owned |
+| --- | --- |
+| Every engineer | Unit tests for their own code |
+| Mid | Integration tests (Directus data layer, leads route against a real database, worker against a mock CRM); E2E critical journeys suite (Playwright: page render, form submit, redirects); regression suite per migration slice (URL parity, rendered HTML and metadata diff, old versus new) |
+| Junior | Unit tests of the block component library; accessibility checks (axe in CI plus a manual keyboard pass); SEO regression checks (metadata, canonical, JSON-LD, redirect map); fixtures and seed data; paired with the Mid on E2E |
+| Lead | Test strategy and CI gates; contract tests (CRM adapter, edge contract suite with the provider); release verification |
+
 ## Test data
 
 | Rule | Detail |

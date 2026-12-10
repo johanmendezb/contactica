@@ -1,6 +1,6 @@
 # Modernización de la plataforma web: propuesta técnica
 
-Presentación de 30 minutos (más 30 de preguntas) para el equipo técnico y la dirección del cliente. Presenta: el líder técnico del proyecto.
+Presentación de 30 minutos (más 30 de preguntas) para el equipo técnico y la dirección del cliente. Presenta: Johan Méndez.
 
 Convenciones: las cifras de SLO son propuestas para discutir, no compromisos ni hechos del cliente. Todo lo que no viene del caso se marca como supuesto o decisión.
 
@@ -8,20 +8,20 @@ Tiempo total: 30 minutos (29 de contenido, incluida la demo de 4, más 1 de colc
 
 ---
 
-## 1. Modernizamos el portal sin un solo apagón, ruta por ruta
+## 1. Modernizamos el portal ruta por ruta, sin detener la operación
 
 **On-slide text**
 - Propuesta para el próximo trimestre: portal y micrositios
 - Primero el impacto de negocio, después la arquitectura y la operación
-- Agenda: negocio, arquitectura, migración y SEO, datos y leads, CI/CD y demo, incidente P0, equipo y agentes de IA, hoja de ruta y decisiones
+- Agenda: negocio, arquitectura, migración y SEO, datos y leads, CI/CD y demo, incidente P0, equipo y agentes de IA, hoja de ruta y medidas de éxito
 
 **Visual**
 Portada limpia con título y una línea de agenda en seis hitos (negocio, arquitectura y migración, datos y leads, entrega con demo, incidente P0, equipo y agentes con hoja de ruta). Marcar con un icono el punto de la demo en vivo.
 
 **Speaker notes**
-Buenos días y gracias por el tiempo. Soy el líder técnico del proyecto y voy a presentarles cómo propongo modernizar el portal y los micrositios durante el próximo trimestre.
+Buenos días y gracias por el tiempo. Soy Johan Méndez y voy a presentarles cómo propongo modernizar el portal y los micrositios durante el próximo trimestre.
 
-Voy a seguir un orden pensado para esta mesa. Empiezo por el negocio: qué problema resolvemos y cómo sabremos que lo logramos. Después paso a la arquitectura, a cómo migramos sin apagones, a cómo protegemos el posicionamiento orgánico y a cómo modelamos los datos y los leads. Hacia la mitad les muestro una demostración en vivo de unos cuatro minutos: un lead que sobrevive a una caída del CRM y el paquete de entrega que recibiría el proveedor. Luego trabajo el escenario crítico de los primeros sesenta minutos, cómo distribuyo el trabajo con un desarrollador Mid y un Junior, cómo usamos agentes de IA con controles humanos, y cierro con la hoja de ruta y las decisiones que necesitamos de ustedes.
+Voy a seguir un orden pensado para esta mesa. Empiezo por el negocio: qué problema resolvemos y cómo sabremos que lo logramos. Después paso a la arquitectura, a cómo migramos sin detener la operación, a cómo protegemos el posicionamiento orgánico y a cómo modelamos los datos y los leads. Hacia la mitad les muestro una demostración en vivo de unos cuatro minutos: un lead que sobrevive a una caída del CRM y el paquete de entrega que recibiría el proveedor. Luego trabajo el escenario crítico de los primeros sesenta minutos, cómo distribuyo el trabajo con un desarrollador Mid y un Junior, cómo usamos agentes de IA con controles humanos, y cierro con la hoja de ruta y cómo mediremos el éxito del trimestre.
 
 Una advertencia de honestidad: donde el caso no da un dato, lo llamo supuesto, y los objetivos numéricos que veamos son propuestas para discutir, no promesas. Al final hay treinta minutos para sus preguntas y quiero que sean exigentes.
 
@@ -73,7 +73,7 @@ Tres decisiones a destacar. Uno, las páginas se prerenderizan y se cachean, as�
 
 ---
 
-## 4. Migramos ruta por ruta: nunca hay un apagón
+## 4. Migramos ruta por ruta, sin detener la operación
 
 **On-slide text**
 - Strangler fig en Front Door: una ruta, un origen, un cambio reversible
@@ -88,7 +88,7 @@ Esta es la respuesta a la pregunta de migración y convivencia con cero tiempo d
 
 Cada rebanada tiene un ciclo: inventario de URLs, construcción, validación en una URL de previsualización comparando contra el original, el cambio de ruta como solicitud de cambio revisada, una ventana de observación y solo después retirar la ruta de WordPress. El retroceso es devolver la ruta a WordPress, y eso sale en minutos.
 
-Precisión: cero tiempo de inactividad es una propiedad del mecanismo, no una promesa absoluta. Se construye en capas: migración por rutas, despliegues blue/green dentro de AKS (un solo cambio, verificado antes del tráfico, reversa en segundos), tres zonas de disponibilidad, un respaldo estático y la cola de leads. Descartamos multi-nube porque la base de datos compartida seguiría siendo un punto único de falla y sumaría un segundo proveedor que coordinar. Condición: el proveedor debe gestionar estas rutas como código versionado; se lo pediré al final.
+Precisión: cero tiempo de inactividad es una propiedad del mecanismo, no una promesa absoluta. Se construye en capas: migración por rutas, despliegues blue/green dentro de AKS (un solo cambio, verificado antes del tráfico, reversa en segundos), tres zonas de disponibilidad, un respaldo estático y la cola de leads. Descartamos multi-nube porque la base de datos compartida seguiría siendo un punto único de falla y sumaría un segundo proveedor que coordinar. Condición: el proveedor debe gestionar estas rutas como código versionado; es parte del acuerdo de gobierno de cambios del borde.
 
 **Timing:** 2.5 min
 
@@ -222,16 +222,20 @@ Con el proveedor destrabo la coordinación con un acuerdo previo: runbook conjun
 
 **On-slide text**
 - Líder: arquitectura, CI/CD, paquete, proveedor, pipeline de leads
-- Mid: renderizado y migración de contenido, mapa 301
-- Junior: bloques, metadatos, accesibilidad, informes de validación
+- Mid: renderizado y migración, mapa 301, integración, E2E y regresión
+- Junior: bloques, accesibilidad, SEO, fixtures; todos prueban su propio código
 
 **Visual**
-Tres columnas (Líder, Mid, Junior) con "dueño de" y "decide solo". Una franja inferior con 4 ítems "se hace en pareja" (mapa 301 de cada rebanada, migraciones de esquema, formulario y adaptador al CRM, pruebas de contrato del borde). Fuente: `docs/30-team-and-ai/team-ownership.md`, secciones 1 a 3.
+Tres columnas (Líder, Mid, Junior) con "dueño de", una fila "Pruebas" por persona y "decide solo". Una franja con "todos escriben pruebas unitarias de su propio código (Definition of Done)" y otra inferior con 4 ítems "se hace en pareja" (mapa 301 de cada rebanada, migraciones de esquema, formulario y adaptador al CRM, pruebas de contrato del borde). Fuente: `docs/30-team-and-ai/team-ownership.md`.
 
 **Speaker notes**
 Esta lámina responde cómo distribuiría el trabajo con un desarrollador Mid y un Junior. El principio es delegar resultados, no tickets: cada persona es dueña de un flujo de trabajo, con límites claros sobre qué decide sola y qué decide con otros.
 
-Yo, como líder, llevo la arquitectura y los registros de decisiones, el CI/CD y el paquete de entrega, la interfaz con el proveedor con una sincronía semanal, y la ruta crítica de leads, porque ahí un error pierde dinero. El Mid es dueño de punta a punta del renderizado y la migración de contenido: la capa de datos de Directus a Next.js, los scripts de WordPress y el mapa de redirecciones, y es mi suplente en incidentes. El Junior construye la biblioteca de bloques, los metadatos y datos estructurados, las comprobaciones de accesibilidad y los informes de validación entre origen y destino; es un trabajo de alto valor y acotado.
+Yo, como líder, llevo la arquitectura y los registros de decisiones, el CI/CD y el paquete de entrega, la interfaz con el proveedor, y la ruta crítica de leads, porque ahí un error pierde dinero. El Mid es dueño de punta a punta del renderizado y la migración de contenido: la capa de datos de Directus a Next.js, los scripts de WordPress y el mapa de redirecciones, y es mi suplente en incidentes. El Junior construye la biblioteca de bloques, los metadatos y datos estructurados, las comprobaciones de accesibilidad y los informes de validación entre origen y destino; es un trabajo de alto valor y acotado.
+
+Las pruebas también tienen dueño. Cada ingeniero escribe las pruebas unitarias de su propio código: es parte de la Definition of Done. El Mid es dueño de las pruebas de integración (capa de datos de Directus, la ruta de leads contra una base real, el worker contra un CRM simulado), de los recorridos críticos de extremo a extremo con Playwright y de la regresión por rebanada: paridad de URL y comparación de HTML y metadatos entre el sitio viejo y el nuevo. El Junior es dueño de las pruebas unitarias de la biblioteca de bloques, de accesibilidad (axe en CI más una pasada manual con teclado), de las comprobaciones de regresión SEO y de los datos de prueba, y empareja con el Mid en E2E. Yo llevo la estrategia de pruebas y las puertas de CI, las pruebas de contrato (adaptador al CRM y suite del borde con el proveedor) y la verificación de cada release.
+
+Sincronía semanal con el proveedor (diaria en semanas de salida a producción). El motivo: los cambios del proveedor necesitan plazo por las aprobaciones formales, y un espacio fijo mantiene un calendario conjunto de cambios, que evita cambios descoordinados en el borde como el del escenario P0.
 
 Para no convertirme en cuello de botella con el Junior, el emparejamiento es intencional y limitado: lo hago en la primera rebanada de cada área y en ocho cosas riesgosas, y el Mid es segundo revisor de sus pull requests. Los documentos y los ADR sacan el conocimiento de una sola cabeza. El riesgo real es la sobrecarga; por eso el alcance es estricto.
 
@@ -259,23 +263,23 @@ Este repositorio se construyó así. Para el Mid y el Junior significa el mismo 
 
 **Timing:** 2 min
 
-**Transition:** Cierro con el calendario del trimestre y con lo que necesitamos de ustedes para cumplirlo.
+**Transition:** Cierro con el calendario del trimestre y con cómo mediremos el éxito.
 
 ---
 
-## 12. En 12 semanas la primera rebanada queda en producción, si decidimos cinco cosas ahora
+## 12. En 12 semanas la primera rebanada queda en producción, y medimos el éxito contra una línea base
 
 **On-slide text**
 - Semanas 1-2 descubrimiento; 3-4 base; 5-7 primera rebanada; 8-9 salida controlada; 10-12 ampliar
-- Decisiones: licencia de Directus, acceso y observabilidad del proveedor, gobierno de cambios del borde, idempotencia del CRM, taller de SLO
+- Éxito del trimestre: CWV p75 y tráfico orgánico de rutas migradas, 0 leads perdidos, formularios de semanas a días, releases con reversa ensayada
 
 **Visual**
-Barra de cinco fases (12 semanas) con un hito por fase, extraída de `docs/10-product/quarter-roadmap.md` (diagrama gantt y sección "Phases"). Debajo, cinco tarjetas numeradas de decisión, cada una con "quién decide" y "para cuándo" (semana 1 o 2).
+Barra de cinco fases (12 semanas) con un hito por fase, extraída de `docs/10-product/quarter-roadmap.md` (diagrama gantt y sección "Phases"). Debajo, una fila "Cómo medimos el éxito del trimestre" con cinco medidas: primero la línea base, después la meta, sin cifras inventadas.
 
 **Speaker notes**
 El trimestre tiene cinco fases. Semanas uno y dos: descubrimiento, decisiones, accesos y líneas base de rendimiento, tráfico y leads. Tres y cuatro: base, con el pipeline, un paquete de prueba ensayado en staging y el modelo de contenido. Cinco a siete: la primera rebanada, con formularios como contenido, la cola de leads, el mapa 301 y las pruebas de contrato del borde. Ocho y nueve: salida controlada, con congelamiento de cambios tras el despliegue y el runbook de P0 ensayado. Diez a doce: segunda rebanada y limpieza de etiquetas con firma de sus dueños. Es un plan ambicioso para tres personas, por eso empezamos por la ruta de leads y dejamos los micrositios para el final.
 
-Necesitamos cinco decisiones de ustedes. Uno: la licencia comercial de Directus. La capa gratuita no cubre a una empresa de este tamaño, y si procurarla se demora, está en la ruta crítica; Strapi es el plan B. Dos: acceso del proveedor, con staging y lectura de Application Insights, porque sin eso estamos ciegos. Tres: gobierno de cambios del borde, con configuración como código, calendario conjunto y pruebas de contrato. Cuatro: confirmar que el CRM acepta una clave de idempotencia. Cinco: un taller para acordar los SLO reales. Con eso en la primera quincena, el plan se sostiene. Gracias; quedo atento a sus preguntas.
+Así medimos el éxito del trimestre, siempre contra una línea base que fijamos en las dos primeras semanas, sin prometer cifras que hoy no tenemos. Uno: los Core Web Vitals en el percentil 75 de las rutas migradas, frente a esa línea base. Dos: el tráfico orgánico de esas rutas, estable o mejor. Tres: cero leads aceptados perdidos. Cuatro: el tiempo para crear un formulario nuevo como contenido, de semanas a días. Cinco: todos los releases con reversa ensayada antes de salir. Gracias; quedo atento a sus preguntas.
 
 **Timing:** 1.5 min
 
@@ -298,6 +302,6 @@ Necesitamos cinco decisiones de ustedes. Uno: la licencia comercial de Directus.
 | 9 | P0: primeros 60 minutos | 3.5 |
 | 10 | Equipo | 2 |
 | 11 | Agentes de IA | 2 |
-| 12 | Hoja de ruta y decisiones | 1.5 |
+| 12 | Hoja de ruta y medidas de éxito | 1.5 |
 | | Colchón | 1 |
 | | **Total** | **30** |

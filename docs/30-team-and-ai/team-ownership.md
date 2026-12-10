@@ -20,7 +20,8 @@ related: [PROD-case-analysis, PROD-quarter-roadmap, TEAM-ai-workflow, TEAM-human
 | --- | --- | --- |
 | Architecture and ADRs | Every structural choice is written, reasoned and reversible | Lead |
 | CI/CD and delivery package | The provider receives a versioned, evidenced package it can apply without questions | Lead |
-| Provider interface | One channel, one weekly sync, no surprises at the edge | Lead |
+| Provider interface | One channel, a weekly sync (daily in go-live weeks), no surprises at the edge | Lead |
+| Test strategy and CI gates | Quality is decided by deterministic gates, with each test layer owned by one person (section 2b) | Lead |
 | Lead pipeline (critical path) | A lead accepted is never lost, duplicates are prevented | Lead |
 | Content rendering and migration | Migrated pages render correctly, keep their URLs and their SEO value | Mid |
 | Block component library | Reusable, accessible blocks that editors can compose | Junior |
@@ -34,7 +35,7 @@ related: [PROD-case-analysis, PROD-quarter-roadmap, TEAM-ai-workflow, TEAM-human
 
 | Dimension | Content |
 | --- | --- |
-| Owns | Architecture and ADRs; CI/CD and the delivery package; provider interface (weekly sync, change calendar, access requests); the lead pipeline critical path (form submission, outbox, `lead-worker`, CRM adapter); final review of high-impact PRs; incident technical lead role |
+| Owns | Architecture and ADRs; CI/CD and the delivery package; provider interface (weekly sync, daily in go-live weeks; change calendar, access requests); test strategy and CI gates, contract tests (CRM adapter, edge contract suite with the provider) and release verification; the lead pipeline critical path (form submission, outbox, `lead-worker`, CRM adapter); final review of high-impact PRs; incident technical lead role |
 | Decides alone | Technology and structure inside the locked decisions; release go/no-go proposal to the provider; rollback trigger during an incident; what is paired and what is delegated |
 | Decides with others | Scope changes with the client; edge and WAF changes with the provider; content model changes with the Mid; anything touching leads or consent with client security/compliance |
 | Paired on | Not applicable as a receiver; pairs as the senior side on the risky items in section 3 |
@@ -43,7 +44,7 @@ related: [PROD-case-analysis, PROD-quarter-roadmap, TEAM-ai-workflow, TEAM-human
 
 | Dimension | Content |
 | --- | --- |
-| Owns | The content rendering and migration workstream end to end: Directus data layer, page builder rendering in Next.js, WordPress content migration scripts, the redirect map; second reviewer for the Junior's PRs; deputy incident technical lead |
+| Owns | The content rendering and migration workstream end to end: Directus data layer, page builder rendering in Next.js, WordPress content migration scripts, the redirect map; integration tests, the E2E critical journeys suite and the per-slice regression suite (section 2b); second reviewer for the Junior's PRs; deputy incident technical lead |
 | Decides alone | Rendering mode per page type inside the agreed policy (SSG/ISR/SSR); migration script design; slice-internal ordering of content types; naming and structure of data-layer code |
 | Decides with the Lead | New collections or fields (schema change); anything that changes a public URL; cache and revalidation strategy; adding a dependency |
 | Paired on | Redirect map go-live per slice; Directus permissions and flows; first run of a migration against real content |
@@ -52,10 +53,21 @@ related: [PROD-case-analysis, PROD-quarter-roadmap, TEAM-ai-workflow, TEAM-human
 
 | Dimension | Content |
 | --- | --- |
-| Owns | The block component library; SEO metadata and structured data components; accessibility checks (axe in CI plus manual keyboard pass); migration validation reports (source versus target comparison) |
+| Owns | The block component library; SEO metadata and structured data components; accessibility checks (axe in CI plus manual keyboard pass); migration validation reports (source versus target comparison); unit tests of the block library, SEO regression checks and test fixtures/seed data, paired with the Mid on E2E (section 2b) |
 | Decides alone | Component internals, styling and naming within the design tokens; test cases for their own components; report format |
 | Decides with the Mid | Block props that affect the data layer; how a validation failure is classified |
 | Paired on | First slice of every new area; anything in section 3; the first production release |
+
+## 2b. Testing ownership
+
+**Decision.** Every engineer writes unit tests for their own code; this is part of the Definition of Done (see [Testing strategy](../80-quality/testing-strategy.md)). Beyond that, each test layer has one owner.
+
+| Owner | Tests owned |
+| --- | --- |
+| Every engineer | Unit tests for their own code (Definition of Done) |
+| Mid | Integration tests (Directus data layer, leads route against a real database, worker against a mock CRM); E2E critical journeys suite (Playwright: page render, form submit, redirects); regression suite per migration slice (URL parity, rendered HTML and metadata diff, old versus new) |
+| Junior | Unit tests of the block component library; accessibility checks (axe in CI plus a manual keyboard pass); SEO regression checks (metadata, canonical, JSON-LD, redirect map); test fixtures and seed data; paired with the Mid on E2E |
+| Lead | Test strategy and CI gates; contract tests (CRM adapter, edge contract suite with the provider); release verification |
 
 ## 3. Too risky to delegate without pairing
 
@@ -89,7 +101,7 @@ Pairing means a second person is present while the work is written, not only at 
 | PR review | Continuous, see criteria below | Quality and shared knowledge |
 | Pairing | Scheduled slots for the items in section 3 | Spread risk and knowledge |
 | Slice demo | At the end of each slice | Show working software to Marketing and the client |
-| Provider sync | Weekly (30 min) | Release calendar, access, edge changes, open requests |
+| Provider sync | Weekly (30 min); daily during go-live and freeze weeks | Release calendar, access, edge changes, open requests, incident follow-ups (rationale below) |
 | Retro | After each slice release | One change to the process, written in the docs |
 
 ### PR review criteria
@@ -101,6 +113,16 @@ Pairing means a second person is present while the work is written, not only at 
 5. No secrets, no PII in logs or fixtures.
 6. Rollback path stated for anything that reaches production.
 
+### Why the provider sync is weekly, and daily in go-live weeks
+
+**Decision.** Weekly provider sync, daily in go-live and freeze weeks. Rationale:
+
+- Provider changes need lead time because they go through formal approvals.
+- A fixed weekly slot keeps a joint change calendar, which avoids uncoordinated edge changes like the one in the P0 scenario.
+- The slot reviews pending changes, access and observability requests, and incident follow-ups.
+- It switches to daily during go-live and freeze weeks, when the risk of an uncoordinated change is highest.
+- An ad hoc channel stays open for blockers between syncs.
+
 ## 6. How the Lead avoids being the bottleneck
 
 | Mechanism | How it works |
@@ -110,7 +132,7 @@ Pairing means a second person is present while the work is written, not only at 
 | Mid as second reviewer | The Mid reviews the Junior's PRs first; the Lead reviews only the high-impact categories in section 3 |
 | Decision rights table | Section 2 states what each person decides alone, so routine choices do not queue |
 | Agents as first pass | AI review and generated tests run before a human looks (advisory only, see [AI agent workflow](ai-agent-workflow.md)) |
-| Deputy role | The Mid can run an incident bridge and the weekly provider sync when the Lead is absent |
+| Deputy role | The Mid can run an incident bridge and the provider sync when the Lead is absent |
 
 ## Related
 

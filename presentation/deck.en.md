@@ -1,6 +1,6 @@
 # Web platform modernization: technical proposal
 
-A 30-minute presentation (plus 30 minutes of Q&A) for the client's technical team and leadership. Presenter: the technical lead of the project. This is a faithful translation of `deck.es.md`; the Spanish deck is the one presented.
+A 30-minute presentation (plus 30 minutes of Q&A) for the client's technical team and leadership. Presenter: Johan Méndez. This is a faithful translation of `deck.es.md`; the Spanish deck is the one presented.
 
 Conventions: SLO figures are proposals for discussion, not commitments or client facts. Anything not from the case is labeled an assumption or a decision.
 
@@ -8,20 +8,20 @@ Total time: 30 minutes (29 of content, including the 4-minute demo, plus 1 of bu
 
 ---
 
-## 1. We modernize the portal route by route, without a single outage
+## 1. We modernize the portal route by route, without stopping operations
 
 **On-slide text**
 - Proposal for the next quarter: portal and microsites
 - Business impact first, then architecture and operations
-- Agenda: business, architecture, migration and SEO, data and leads, CI/CD and demo, P0 incident, team and AI agents, roadmap and decisions
+- Agenda: business, architecture, migration and SEO, data and leads, CI/CD and demo, P0 incident, team and AI agents, roadmap and success measures
 
 **Visual**
 Clean cover with the title and a one-line agenda in six milestones (business, architecture and migration, data and leads, delivery with demo, P0 incident, team and agents with roadmap). Mark the live demo with an icon.
 
 **Speaker notes**
-Good morning, and thank you for your time. I am the technical lead of the project, and I will present how I propose to modernize the portal and the microsites over the next quarter.
+Good morning, and thank you for your time. I'm Johan Méndez, and I will present how I propose to modernize the portal and the microsites over the next quarter.
 
-I will follow an order designed for this room. I start with the business: which problem we solve and how we will know we succeeded. Then I move to the architecture, how we migrate without outages, how we protect organic search ranking, and how we model data and leads. About halfway through I will give you a live demonstration of about four minutes: a lead that survives a CRM outage, and the delivery package the provider would receive. Then I work through the critical scenario of the first sixty minutes, how I distribute work between a Mid and a Junior developer, how we use AI agents with human controls, and I close with the roadmap and the decisions we need from you.
+I will follow an order designed for this room. I start with the business: which problem we solve and how we will know we succeeded. Then I move to the architecture, how we migrate without stopping operations, how we protect organic search ranking, and how we model data and leads. About halfway through I will give you a live demonstration of about four minutes: a lead that survives a CRM outage, and the delivery package the provider would receive. Then I work through the critical scenario of the first sixty minutes, how I distribute work between a Mid and a Junior developer, how we use AI agents with human controls, and I close with the roadmap and how we will measure the quarter's success.
 
 One note on honesty: where the case does not give a fact, I call it an assumption, and the numeric targets you will see are proposals for discussion, not promises. At the end there are thirty minutes for your questions and I want them to be demanding.
 
@@ -73,7 +73,7 @@ Three decisions to highlight. One, pages are pre-rendered and cached, so if Dire
 
 ---
 
-## 4. We migrate route by route: there is never an outage
+## 4. We migrate route by route, without stopping operations
 
 **On-slide text**
 - Strangler fig at Front Door: one route, one origin, one reversible change
@@ -88,7 +88,7 @@ This answers the question on migration and coexistence with zero downtime. The t
 
 Each slice has a cycle: URL inventory, build, validation on a preview URL comparing against the original, the route change as a reviewed change request, an observation window, and only then retiring the WordPress route. Rollback is pointing the route back to WordPress, and that takes minutes.
 
-To be precise: zero downtime is a property of the mechanism, not an absolute promise. It is built in layers: route-by-route migration, blue/green releases inside AKS (one switch, verified before traffic, rollback in seconds), three availability zones, a static fallback and the lead queue. We rejected multi-cloud because the shared database would remain a single point of failure and it would add a second provider to coordinate. One condition: the provider must manage these routes as versioned code; I will ask for that at the end.
+To be precise: zero downtime is a property of the mechanism, not an absolute promise. It is built in layers: route-by-route migration, blue/green releases inside AKS (one switch, verified before traffic, rollback in seconds), three availability zones, a static fallback and the lead queue. We rejected multi-cloud because the shared database would remain a single point of failure and it would add a second provider to coordinate. One condition: the provider must manage these routes as versioned code; it is part of the edge change governance agreement.
 
 **Timing:** 2.5 min
 
@@ -222,16 +222,20 @@ With the provider I unblock coordination through a prior agreement: a joint runb
 
 **On-slide text**
 - Lead: architecture, CI/CD, package, provider, lead pipeline
-- Mid: rendering and content migration, 301 map
-- Junior: blocks, metadata, accessibility, validation reports
+- Mid: rendering and migration, 301 map, integration, E2E and regression
+- Junior: blocks, accessibility, SEO, fixtures; everyone tests their own code
 
 **Visual**
-Three columns (Lead, Mid, Junior) with "owns" and "decides alone". A bottom strip with 4 "done in pairs" items (301 map of each slice, schema migrations, form and CRM adapter, edge contract tests). Source: `docs/30-team-and-ai/team-ownership.md`, sections 1 to 3.
+Three columns (Lead, Mid, Junior) with "owns", one "Tests" row per person and "decides alone". A strip stating "everyone writes unit tests for their own code (Definition of Done)" and a bottom strip with 4 "done in pairs" items (301 map of each slice, schema migrations, form and CRM adapter, edge contract tests). Source: `docs/30-team-and-ai/team-ownership.md`.
 
 **Speaker notes**
 This slide answers how I would distribute work with a Mid-level and a Junior developer. The principle is to delegate outcomes, not tickets: each person owns a workstream, with clear limits on what they decide alone and what they decide with others.
 
-As lead, I carry the architecture and decision records, CI/CD and the delivery package, the provider interface with a weekly sync, and the critical lead path, because an error there loses money. The Mid owns, end to end, content rendering and migration: the Directus to Next.js data layer, the WordPress scripts and the redirect map, and is my deputy in incidents. The Junior builds the block library, the metadata and structured data, the accessibility checks and the validation reports between source and target; that is high-value, bounded work.
+As lead, I carry the architecture and decision records, CI/CD and the delivery package, the provider interface, and the critical lead path, because an error there loses money. The Mid owns, end to end, content rendering and migration: the Directus to Next.js data layer, the WordPress scripts and the redirect map, and is my deputy in incidents. The Junior builds the block library, the metadata and structured data, the accessibility checks and the validation reports between source and target; that is high-value, bounded work.
+
+Testing has owners too. Every engineer writes unit tests for their own code: it is part of the Definition of Done. The Mid owns integration tests (the Directus data layer, the leads route against a real database, the worker against a mock CRM), the end-to-end critical journeys with Playwright, and the regression suite per slice: URL parity and an HTML and metadata diff between the old and the new site. The Junior owns unit tests of the block library, accessibility checks (axe in CI plus a manual keyboard pass), SEO regression checks and the test fixtures, and pairs with the Mid on E2E. I own the test strategy and the CI gates, the contract tests (CRM adapter and the edge suite with the provider) and release verification.
+
+Weekly sync with the provider (daily in go-live weeks). The reason: provider changes need lead time for formal approvals, and a fixed slot keeps a joint change calendar, which avoids uncoordinated edge changes like the one in the P0 scenario.
 
 To avoid becoming a bottleneck with the Junior, pairing is intentional and limited: I do it on the first slice of each area and on eight risky items, and the Mid is second reviewer of their pull requests. Documents and ADRs get knowledge out of a single head. The real risk is overload; that is why scope is strict.
 
@@ -259,23 +263,23 @@ This repository was built this way. For the Mid and the Junior it means the same
 
 **Timing:** 2 min
 
-**Transition:** I close with the quarter calendar and what we need from you to meet it.
+**Transition:** I close with the quarter calendar and how we will measure success.
 
 ---
 
-## 12. In 12 weeks the first slice is in production, if we decide five things now
+## 12. In 12 weeks the first slice is in production, and we measure success against a baseline
 
 **On-slide text**
 - Weeks 1-2 discovery; 3-4 foundation; 5-7 first slice; 8-9 controlled rollout; 10-12 expand
-- Decisions: Directus license, provider access and observability, edge change governance, CRM idempotency, SLO workshop
+- Quarter success: CWV p75 and organic traffic of migrated routes, 0 lost leads, forms from weeks to days, releases with a rehearsed rollback
 
 **Visual**
-Five-phase bar (12 weeks) with one milestone per phase, taken from `docs/10-product/quarter-roadmap.md` (gantt diagram and "Phases" section). Below, five numbered decision cards, each with "who decides" and "by when" (week 1 or 2).
+Five-phase bar (12 weeks) with one milestone per phase, taken from `docs/10-product/quarter-roadmap.md` (gantt diagram and "Phases" section). Below, a "How we measure the quarter's success" row with five measures: baseline first, then target, no invented figures.
 
 **Speaker notes**
 The quarter has five phases. Weeks one and two: discovery, decisions, access and baselines for performance, traffic and leads. Three and four: foundation, with the pipeline, a rehearsed test package in staging and the content model. Five to seven: the first slice, with forms as content, the lead queue, the 301 map and edge contract tests. Eight and nine: controlled rollout, with a change freeze after go-live and the P0 runbook rehearsed. Ten to twelve: second slice and tag cleanup with sign-off from their owners. It is an ambitious plan for three people, which is why we start with the lead path and leave the microsites for last.
 
-We need five decisions from you. One: the Directus commercial license. The free tier does not cover a company of this size, and if procurement is slow, it is on the critical path; Strapi is plan B. Two: provider access, with staging and read access to Application Insights, because without it we are blind. Three: edge change governance, with configuration as code, a joint calendar and contract tests. Four: confirming that the CRM accepts an idempotency key. Five: a workshop to agree the real SLOs. With that in the first fortnight, the plan holds. Thank you; I am ready for your questions.
+This is how we measure the quarter's success, always against a baseline we set in the first two weeks, without promising figures we do not have today. One: Core Web Vitals at the 75th percentile for migrated routes, against that baseline. Two: organic traffic on those routes, stable or better. Three: zero accepted leads lost. Four: the time to create a new form as content, from weeks to days. Five: every release with a rollback rehearsed before it ships. Thank you; I am ready for your questions.
 
 **Timing:** 1.5 min
 
@@ -298,6 +302,6 @@ We need five decisions from you. One: the Directus commercial license. The free 
 | 9 | P0: first 60 minutes | 3.5 |
 | 10 | Team | 2 |
 | 11 | AI agents | 2 |
-| 12 | Roadmap and decisions | 1.5 |
+| 12 | Roadmap and success measures | 1.5 |
 | | Buffer | 1 |
 | | **Total** | **30** |

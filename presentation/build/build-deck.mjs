@@ -118,6 +118,7 @@ function newSlide(i, master = "CONTENT") {
   txt(s, c.kicker.toUpperCase(), { x: MX, y: 0.7, w: 9, h: 0.35, fontSize: 14, bold: true, color: "8EC5D6", charSpacing: 2 });
   txt(s, d.title, { x: MX, y: 1.25, w: 10.8, h: 1.9, fontSize: 44, bold: true, color: C.white });
   txt(s, d.bullets.slice(0, 2).map((t, i) => ({ text: t, options: { breakLine: i < 1 } })), { x: MX, y: 3.3, w: 9.6, h: 1.0, fontSize: 18, color: "D5E6EC", paraSpaceAfter: 6 });
+  txt(s, c.presenter, { x: MX, y: 4.4, w: 9, h: 0.4, fontSize: 20, bold: true, color: C.white });
   // agenda chain
   const n = c.chain.length, gap = 0.12, bw = (CW - gap * (n - 1)) / n, y = 5.1;
   s.addShape("line", { x: MX + 0.2, y: y + 0.25, w: CW - 0.4, h: 0, line: { color: "3F7C93", width: 2 } });
@@ -265,24 +266,26 @@ function newSlide(i, master = "CONTENT") {
 {
   const s = newSlide(9), d = D[9], c = T.s10;
   title(s, d.title);
-  const gap = 0.3, w = (CW - gap * 2) / 3, y = 1.75, h = 3.2;
+  const gap = 0.3, w = (CW - gap * 2) / 3, y = 1.55, h = 3.7;
   c.cols.forEach((k, i) => {
     const x = MX + i * (w + gap);
     s.addShape("roundRect", { x, y, w, h, rectRadius: 0.1, fill: { color: C.grey }, line: { color: C.line, width: 1 } });
-    s.addShape("roundRect", { x, y, w, h: 0.55, rectRadius: 0.1, fill: { color: C.teal }, line: { color: C.teal, width: 0 } });
-    txt(s, k.who, { x: x + 0.25, y, w: w - 0.5, h: 0.55, fontSize: 20, bold: true, color: C.white, valign: "middle" });
-    label(s, c.ownsLbl, x + 0.25, y + 0.7, w - 0.5, C.teal);
-    txt(s, k.owns.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < k.owns.length - 1 } })), { x: x + 0.25, y: y + 1.0, w: w - 0.5, h: 1.3, fontSize: 14, paraSpaceAfter: 2 });
-    label(s, c.decLbl, x + 0.25, y + 2.4, w - 0.5, C.teal);
-    txt(s, k.decides, { x: x + 0.25, y: y + 2.68, w: w - 0.5, h: 0.5, fontSize: 13, color: C.muted });
+    s.addShape("roundRect", { x, y, w, h: 0.5, rectRadius: 0.1, fill: { color: C.teal }, line: { color: C.teal, width: 0 } });
+    txt(s, k.who, { x: x + 0.25, y, w: w - 0.5, h: 0.5, fontSize: 19, bold: true, color: C.white, valign: "middle" });
+    label(s, c.ownsLbl, x + 0.25, y + 0.58, w - 0.5, C.teal);
+    txt(s, k.owns.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < k.owns.length - 1 } })), { x: x + 0.25, y: y + 0.85, w: w - 0.5, h: 1.2, fontSize: 12, paraSpaceAfter: 1 });
+    label(s, c.testsLbl, x + 0.25, y + 2.1, w - 0.5, C.warn);
+    txt(s, k.tests, { x: x + 0.25, y: y + 2.38, w: w - 0.5, h: 0.85, fontSize: 12, color: C.text });
+    txt(s, c.decLbl + ": " + k.decides, { x: x + 0.25, y: y + 3.25, w: w - 0.5, h: 0.4, fontSize: 11, color: C.muted });
   });
-  label(s, c.pairTitle, MX, 5.2, 6, C.warn);
+  txt(s, c.allTests, { x: MX, y: 5.35, w: CW, h: 0.3, fontSize: 13, bold: true, color: C.navy });
+  label(s, c.pairTitle, MX, 5.72, 6, C.warn);
   const pg = 0.2, pw = (CW - pg * 3) / 4;
   c.pairs.forEach((p, i) => {
     const x = MX + i * (pw + pg);
-    s.addShape("roundRect", { x, y: 5.5, w: pw, h: 1.15, rectRadius: 0.08, fill: { color: C.amberTint }, line: { color: C.amber, width: 1 } });
-    txt(s, p[0], { x: x + 0.15, y: 5.58, w: pw - 0.3, h: 0.6, fontSize: 14, bold: true, color: "5C3D06" });
-    txt(s, p[1], { x: x + 0.15, y: 6.2, w: pw - 0.3, h: 0.35, fontSize: 13, color: "5C3D06" });
+    s.addShape("roundRect", { x, y: 6.0, w: pw, h: 0.85, rectRadius: 0.08, fill: { color: C.amberTint }, line: { color: C.amber, width: 1 } });
+    txt(s, p[0], { x: x + 0.15, y: 6.04, w: pw - 0.3, h: 0.5, fontSize: 13, bold: true, color: "5C3D06" });
+    txt(s, p[1], { x: x + 0.15, y: 6.52, w: pw - 0.3, h: 0.28, fontSize: 12, color: "5C3D06" });
   });
 }
 
@@ -334,14 +337,14 @@ function newSlide(i, master = "CONTENT") {
     txt(s, p[3], { x: x + 0.1, y: 2.9, w: w - 0.2, h: 1.0, fontSize: 13, color: C.text });
     x += w;
   });
-  label(s, c.decTitle, MX, 4.2, 8, C.warn);
+  label(s, c.decTitle, MX, 4.2, 8, C.teal);
   const n = 5, g = 0.2, w = (CW - g * 4) / 5;
   c.decs.forEach((k, i) => {
     const xx = MX + i * (w + g);
     s.addShape("roundRect", { x: xx, y: 4.55, w, h: 2.15, rectRadius: 0.1, fill: { color: C.grey }, line: { color: C.line, width: 1 } });
-    badge(s, i + 1, xx + 0.18, 4.7, 0.45, C.warn);
+    badge(s, i + 1, xx + 0.18, 4.7, 0.45, C.teal);
     txt(s, k[0], { x: xx + 0.18, y: 5.3, w: w - 0.36, h: 0.85, fontSize: 15, bold: true, color: C.navy });
-    txt(s, k[1], { x: xx + 0.18, y: 6.2, w: w - 0.36, h: 0.4, fontSize: 13, color: C.muted });
+    txt(s, k[1], { x: xx + 0.18, y: 6.2, w: w - 0.36, h: 0.4, fontSize: 13, color: C.teal, bold: true });
   });
 }
 
