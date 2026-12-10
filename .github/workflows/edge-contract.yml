@@ -26,6 +26,8 @@ permissions:
 
 jobs:
   contract:
+    # Skipped (not failed) until a target exists: pass the input by hand or set the EDGE_BASE_URL repository variable.
+    if: inputs.base_url != '' || vars.EDGE_BASE_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

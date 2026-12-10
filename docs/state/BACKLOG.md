@@ -6,7 +6,7 @@ status: current
 confidence: proposed
 sources: []
 verified_at: n/a
-updated: 2026-12-08
+updated: 2026-12-09
 related: [STATE-status, STATE-delivery-plan]
 ---
 
@@ -61,3 +61,15 @@ Documentation items B-01 to B-09 are `done` (2026-12-08). Everything else is `pl
 | B-21 | Deck in English | done |
 | B-22 | Speaker notes | done |
 | B-23 | Demo script | done |
+
+## GitHub readiness
+
+| Id | Item | Status |
+| --- | --- | --- |
+| B-24 | CI and release workflows run on GitHub-hosted runners without cloud secrets | done |
+| B-25 | Verify CI green on GitHub after the owner push | planned |
+| B-26 | Calibrate Lighthouse budgets on GitHub runners, then make the step blocking | planned |
+| B-27 | Add axe accessibility checks to Playwright (`a11y` step was removed because no suite existed) | planned |
+| B-28 | Triage high advisories (zod in apps/web, vitest and vite dev tooling) and make the full audit blocking | planned |
+| B-29 | Set `REGISTRY_PREFIX` (GHCR or ACR with OIDC) to publish and sign images | planned |
+| B-30 | Pin Directus and Flyway versions in CI via compose (done) and keep them in step with the provider | done |

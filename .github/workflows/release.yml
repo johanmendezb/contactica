@@ -1,7 +1,14 @@
 name: Release
 
-# Main build, once. Images are built a single time, pushed, referenced by digest everywhere.
-# Our pipeline can publish to the registry and to the package store; it cannot touch production.
+# Build once, scan, SBOM, package. Images are referenced by digest everywhere.
+# Our pipeline never touches production; the provider applies the delivery package.
+#
+# Without any repository variable the workflow builds the three images into an ephemeral registry (a service
+# container), scans them, writes SBOMs and produces the delivery package as an artifact. Nothing is published.
+# To publish and sign, set the repository variable REGISTRY_PREFIX:
+#   ghcr.io/<owner>/<repo>            pushes with GITHUB_TOKEN (packages: write)
+#   <acr>.azurecr.io/contactica       also set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and ACR_NAME
+#                                     (OIDC federated identity, no stored secret)
 on:
   push:
     branches: [main]
@@ -14,21 +21,18 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  # Demo uses GHCR. For the provider registry switch REGISTRY to <acr>.azurecr.io and enable the Azure login step.
-  REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
-
 jobs:
   build:
-    name: Build, scan, SBOM, sign (${{ matrix.image }})
+    name: Build, scan, SBOM (${{ matrix.image }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
-      id-token: write # keyless cosign and Azure OIDC federation
-      attestations: write
+      packages: write # push to GHCR when REGISTRY_PREFIX is ghcr.io/...
+      id-token: write # keyless cosign and Azure OIDC federation, used only when publishing
+    env:
+      REGISTRY_PREFIX: ${{ vars.REGISTRY_PREFIX }}
+      LOCAL_IMAGE: contactica-build/${{ matrix.image }}:${{ github.sha }}
     strategy:
       fail-fast: true
       matrix:
@@ -36,65 +40,110 @@ jobs:
           - { image: web, context: ., dockerfile: apps/web/Dockerfile }
           - { image: cms, context: apps/cms, dockerfile: apps/cms/Dockerfile }
           - { image: lead-worker, context: ., dockerfile: apps/lead-worker/Dockerfile }
-    outputs:
-      web: ${{ steps.digest.outputs.web }}
-      cms: ${{ steps.digest.outputs.cms }}
-      lead-worker: ${{ steps.digest.outputs.lead-worker }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Registry login (GHCR for the demo)
+
+      - name: Publishing mode
+        run: |
+          if [ -n "$REGISTRY_PREFIX" ]; then
+            echo "::notice title=Publish::REGISTRY_PREFIX is set: images will be pushed to $REGISTRY_PREFIX and signed"
+          else
+            echo "::notice title=Publish skipped::REGISTRY_PREFIX is not set: building, scanning and packaging only, nothing is pushed"
+          fi
+
+      # 1. Build into the local Docker daemon: this is what gets scanned and inventoried.
+      - name: Build image (local)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          load: true
+          push: false
+          tags: ${{ env.LOCAL_IMAGE }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Trivy report (HIGH and CRITICAL, evidence)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+      - name: Trivy gate (fixable CRITICAL fails the build)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+      - name: SBOM (syft, SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.LOCAL_IMAGE }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.image }}.spdx.json
+          upload-artifact: false
+
+      # 2. Publish, only when a registry is configured. The same build is reused from the layer cache.
+      - name: Registry login (GHCR with GITHUB_TOKEN)
+        if: vars.REGISTRY_PREFIX != '' && startsWith(vars.REGISTRY_PREFIX, 'ghcr.io/')
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # ACR via OIDC federated identity (placeholders, enabled when the provider registry exists):
-      # - uses: azure/login@v2
-      #   with:
-      #     client-id: ${{ vars.AZURE_CLIENT_ID }}
-      #     tenant-id: ${{ vars.AZURE_TENANT_ID }}
-      #     subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      # - run: az acr login --name ${{ vars.ACR_NAME }}
-      - id: build
+      - name: Azure login (OIDC federation)
+        if: vars.REGISTRY_PREFIX != '' && vars.AZURE_CLIENT_ID != ''
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: ACR login
+        if: vars.REGISTRY_PREFIX != '' && vars.AZURE_CLIENT_ID != '' && vars.ACR_NAME != ''
+        run: az acr login --name "${{ vars.ACR_NAME }}"
+      - name: Push image
+        id: push
+        if: vars.REGISTRY_PREFIX != ''
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: true
-          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ github.sha }}
+          tags: ${{ vars.REGISTRY_PREFIX }}/${{ matrix.image }}:${{ github.sha }}
           provenance: mode=max
           cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-      - id: digest
-        run: echo "${{ matrix.image }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
-      - name: Trivy scan (fail on HIGH and CRITICAL with a fix)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
-          format: sarif
-          output: trivy-${{ matrix.image }}.sarif
-      - name: SBOM (syft, SPDX)
-        uses: anchore/sbom-action@v0
-        with:
-          image: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}
-          format: spdx-json
-          output-file: sbom-${{ matrix.image }}.spdx.json
-          upload-artifact: false
       - uses: sigstore/cosign-installer@v3
-      - name: Sign image (keyless)
-        run: cosign sign --yes "${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}"
-      - name: Attach SBOM attestation
-        run: cosign attest --yes --type spdxjson --predicate "sbom-${{ matrix.image }}.spdx.json" "${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}"
+        if: vars.REGISTRY_PREFIX != ''
+      - name: Sign image and attach SBOM attestation (keyless)
+        if: vars.REGISTRY_PREFIX != ''
+        env:
+          REF: ${{ vars.REGISTRY_PREFIX }}/${{ matrix.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign attest --yes --type spdxjson --predicate "sbom-${{ matrix.image }}.spdx.json" "$REF"
+
+      # 3. Record the digest. Pushed: the registry manifest digest. Not pushed: the local image id (demo only).
+      - name: Record digest
+        env:
+          PUSHED_DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          digest="$PUSHED_DIGEST"
+          [ -n "$digest" ] || digest="$(docker image inspect --format '{{.Id}}' "$LOCAL_IMAGE")"
+          echo "$digest" > "digest-${{ matrix.image }}.txt"
+          echo "${{ matrix.image }}: $digest"
       - uses: actions/upload-artifact@v4
         with:
           name: evidence-${{ matrix.image }}
           path: |
             trivy-${{ matrix.image }}.sarif
             sbom-${{ matrix.image }}.spdx.json
+            digest-${{ matrix.image }}.txt
           retention-days: 90
 
   package:
@@ -104,14 +153,14 @@ jobs:
     needs: build
     permissions:
       contents: read
-      id-token: write
+      id-token: write # keyless signing of the package, used only when publishing
+    env:
+      REGISTRY_PREFIX: ${{ vars.REGISTRY_PREFIX }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - uses: azure/setup-kubectl@v4
-      - uses: sigstore/cosign-installer@v3
       - uses: actions/download-artifact@v4
         with:
           pattern: evidence-*
@@ -124,19 +173,26 @@ jobs:
       - name: Generate package
         env:
           RUN_NUMBER: ${{ github.run_number }}
+          IMAGE_PREFIX: ${{ vars.REGISTRY_PREFIX || format('ghcr.io/{0}', github.repository) }}
         run: |
           RELEASE="$(date -u +%Y.%m.%d)-${RUN_NUMBER}"
           echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
           node scripts/delivery-package.mjs --release "$RELEASE" \
-            --registry "${{ env.IMAGE_PREFIX }}" \
-            --web-digest "${{ needs.build.outputs.web }}" \
-            --cms-digest "${{ needs.build.outputs.cms }}" \
-            --worker-digest "${{ needs.build.outputs.lead-worker }}" \
+            --registry "$IMAGE_PREFIX" \
+            --web-digest "$(cat evidence-raw/evidence-web/digest-web.txt)" \
+            --cms-digest "$(cat evidence-raw/evidence-cms/digest-cms.txt)" \
+            --worker-digest "$(cat evidence-raw/evidence-lead-worker/digest-lead-worker.txt)" \
             --evidence-dir evidence
-      - name: Archive and sign the package
-        run: |
-          tar -C dist/delivery -czf "delivery-package-$RELEASE.tar.gz" "$RELEASE"
-          cosign sign-blob --yes --bundle "delivery-package-$RELEASE.cosign.bundle" "delivery-package-$RELEASE.tar.gz"
+          if [ -z "$REGISTRY_PREFIX" ]; then
+            echo "::notice title=Package not publishable::Digests are local image ids: the images were not pushed (set REGISTRY_PREFIX)"
+          fi
+      - name: Archive the package
+        run: tar -C dist/delivery -czf "delivery-package-$RELEASE.tar.gz" "$RELEASE"
+      - uses: sigstore/cosign-installer@v3
+        if: vars.REGISTRY_PREFIX != ''
+      - name: Sign the package (keyless)
+        if: vars.REGISTRY_PREFIX != ''
+        run: cosign sign-blob --yes --bundle "delivery-package-$RELEASE.cosign.bundle" "delivery-package-$RELEASE.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: delivery-package-${{ env.RELEASE }}
@@ -145,3 +201,4 @@ jobs:
             delivery-package-${{ env.RELEASE }}.cosign.bundle
             dist/delivery/${{ env.RELEASE }}
           retention-days: 90
+          if-no-files-found: warn

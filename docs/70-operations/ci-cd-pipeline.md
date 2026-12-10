@@ -124,3 +124,7 @@ Decision: trunk-based development with short-lived branches.
 - A red gate is fixed by its owner, not skipped. Bypass of a required check is not allowed; an emergency fix goes through the same gates, shortened only by running a smaller E2E subset tagged `@critical`.
 - A flaky test is quarantined within one working day and tracked as a defect; it is not retried silently more than once.
 - If staging rehearsal fails, no package is released. The provider is never asked to apply a package that has not been rehearsed.
+
+## Running on GitHub without cloud secrets (Decision, 2026-12-09)
+
+Every job that can run without secrets does. `release.yml` builds the three images, scans them (Trivy, fixable critical findings fail the build), writes SBOMs and assembles the delivery package as an artifact. It pushes, signs (keyless cosign) and logs in to a registry only when the repository variable `REGISTRY_PREFIX` is set (GHCR with `GITHUB_TOKEN`, or ACR with OIDC federation through `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `ACR_NAME`). Without it the package carries local image ids and the run says so. `edge-contract.yml` is skipped until a target URL exists. Lighthouse is report-only until budgets are calibrated on hosted runners.

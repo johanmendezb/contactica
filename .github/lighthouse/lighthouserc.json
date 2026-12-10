@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "pnpm --filter @contactica/web start",
+      "startServerCommand": "pnpm --filter @contactica/web start:local",
       "startServerReadyPattern": "Ready|started server|Local:",
       "url": ["http://localhost:3000/", "http://localhost:3000/productos/seguro-auto"],
       "numberOfRuns": 3,

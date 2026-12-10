@@ -17,6 +17,8 @@
     "stack:down": "docker compose down",
     "db:migrate": "docker compose run --rm flyway",
     "cms:apply": "node apps/cms/scripts/apply-schema.mjs && node apps/cms/scripts/bootstrap.mjs",
+    "cms:drift-check": "node apps/cms/scripts/drift-check.mjs",
+    "test:integration": "pnpm --filter @contactica/lead-worker test:integration && pnpm --filter @contactica/web test",
     "cms:snapshot": "node apps/cms/scripts/snapshot.mjs",
     "cms:seed": "node apps/cms/scripts/seed.mjs",
     "dev:web": "pnpm --filter @contactica/web dev",

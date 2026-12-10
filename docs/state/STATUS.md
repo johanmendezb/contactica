@@ -12,9 +12,9 @@ related: [STATE-start, STATE-backlog, STATE-delivery-plan]
 
 # STATUS
 
-**Phase: full scope built; rehearsal and owner review pending (2026-12-08)**
+**Phase: full scope built; repository prepared for GitHub, rehearsal and owner review pending (2026-12-09)**
 
-Nothing is in production: this is a proposal. No application code exists yet.
+Nothing is in production: this is a proposal. The code slice is a working demo, not a production system.
 
 ## Done
 
@@ -43,13 +43,20 @@ Nothing is in production: this is a proposal. No application code exists yet.
 - Presentation (commit 23d2de3): 12-slide deck ES and EN as PPTX and PDF in presentation/dist/, speaker notes in PPTX, run of show. Verified by: visual review of rendered PDF pages, 12 notes slides per PPTX, traceability table in presentation/README.md (7 of 7 case asks).
 - Feature flags (2026-12-09, ADR-0014, "deploy is not release"): `flags/flags.yaml` registry, `@contactica/feature-flags` (OpenFeature server SDK, `RegistryRedisProvider`, Azure App Configuration stub, fail-safe `isEnabled`), `scripts/check-flags.mjs` gate in CI, `pnpm flags:set` and `flags:list`, flags `lead-crm-delivery`, `lead-form-v2`, `third-party-tags` wired in worker and web, `/api/flags/changed` revalidation, demo step 5b, docs and `feature-flag` skill. Verified by 19 package tests, worker and web tests for both states, `check-flags` ok (and failing on an expired flag with `FLAGS_TODAY`), `bash scripts/demo.sh` end to end on rebuilt images (flag off: 202 and `pending_delivery`, flag on: delivered, one CRM record), live toggle of `lead-form-v2` changing the served form variant, and docs:check with zero errors.
 
+- Release strategy and AI harness (2026-12-09): one blue/green release strategy first, then release classes with a per-class strategy, a class gate (`scripts/check-release-class.mjs`) and a deck matrix; ADR-0013 hub-and-spoke AI harness (`.claude/` agents, commands, skills and safety hooks); ADR-0014 feature flags (see above).
+  Verified by: `docs:check` with zero errors, `check-flags` and `check-release-class` runs, rendering of the delivery package for each class, deck rebuild (PPTX and PDF, ES and EN).
+- Q&A and rehearsal assets exist and are kept outside the repo (private by design). Verified by owner review of the files.
+- GitHub readiness (2026-12-09): CI and release workflows made runnable on GitHub-hosted runners without cloud secrets. Fixes: unit tests no longer run the DB-dependent worker integration tests (`test:integration` added); integration and E2E jobs use `docker compose` with the same pinned images and `.env.example` as local development; added missing `cms:drift-check` script; removed the non-existent `a11y` step; Lighthouse is report-only until budgets are calibrated; `apps/cms/Dockerfile` added (the release matrix referenced a missing one); release builds, scans (Trivy), writes SBOMs and packages as an artifact, and pushes and signs only when the repository variable `REGISTRY_PREFIX` is set; edge contract is skipped until a target exists; audit blocks on critical production advisories only; README rewritten as a landing page.
+  Verified by: actionlint 1.7.12 with 0 findings on the three workflows; a fresh clone of HEAD with `pnpm install --frozen-lockfile`, then `docs:check`, `check-flags`, `lint`, `typecheck`, unit tests, redirect check, delivery package dry run and `pnpm --filter @contactica/web build` all green; `pnpm test:integration` (10 and 26 tests) and `pnpm cms:drift-check` against the local stack; `docker build` of the CMS image. Not verified: a real run on GitHub (see Next).
+
 ## In progress
 
 - Nothing. Approval of the proposed ADRs is pending the review with the client team.
 
 ## Next, in priority order
 
-1. Owner review of the deck and the five key decisions; adjust wording.
-2. Rehearsal Thursday 2026-12-10: full 30 minutes with the live demo and the recorded fallback (docs/60-specs/demo-runbook.md).
-3. Optional polish: open the PPTX in Keynote/PowerPoint to check fidelity (only the PDF was visually reviewed); slide 4 arrow labels are tight.
-4. Optional: run ci.yml on GitHub once to show green checks in the repo.
+1. Owner pushes to GitHub. History was rewritten, so this is a force push: the hooks block force push by design, a human must run it (`ALLOW_FORCE_PUSH=1`).
+2. Verify CI is green on GitHub (ci.yml, release.yml). Expected first-run risks: Trivy findings on base images, Lighthouse (report only), CodeQL if default setup is enabled in the repo settings.
+3. Rehearsal Thursday 2026-12-10: full 30 minutes with the live demo and the recorded fallback (docs/60-specs/demo-runbook.md).
+4. Open the PPTX in Keynote and PowerPoint to check fidelity (only the PDF was visually reviewed).
+5. Final freeze before the presentation on Friday 2026-12-11: no changes except fixes found in rehearsal.
