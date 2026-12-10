@@ -58,7 +58,7 @@ V([Visitante]):::std --> FD[Front Door + WAF<br/>tabla de rutas]:::main
 FD -->|"/seguros/auto/*<br/>/blog/*"| NX[Next.js en AKS<br/>rutas migradas]:::main
 FD -->|"/*  todo lo demás"| WP[WordPress<br/>heredado]:::legacy
 NX -.->|si falla| ST[Respaldo estático]:::legacy
-NX -.->|"retroceso: la ruta vuelve a WordPress (minutos)"| WP
+NX -.->|"retroceso, la ruta vuelve a WordPress (minutos)"| WP
 ${CLASSES}`,
     pipeline: `flowchart LR
 F([Formulario]):::std --> TX["Una transacción<br/>solicitud + cola"]:::main
@@ -66,12 +66,12 @@ TX -->|"202 aceptado<br/>tras el commit"| OK([Visitante]):::std
 TX --> OB[(lead_outbox)]:::std
 OB --> W[Worker]:::main
 W -->|"idempotency key = id"| CRM[CRM]:::legacy
-W -->|"CRM caído:<br/>espera y reintenta"| RT[failed_retrying]:::warn
+W -->|"CRM caído,<br/>espera y reintenta"| RT[failed_retrying]:::warn
 RT --> W
 RT -->|"agotados"| DL[dead_letter<br/>alerta y revisión]:::warn
 ${CLASSES}`,
     cicd: `flowchart LR
-A["1 Pull request<br/>puertas bloqueantes:<br/>pruebas, esquema, a11y,<br/>Lighthouse, 301, secretos"]:::std --> B["2 Construir una vez<br/>escanear y firmar<br/>(digest)"]:::std
+A["1 Pull request<br/>puertas bloqueantes<br/>pruebas, esquema, a11y,<br/>Lighthouse, 301, secretos"]:::std --> B["2 Construir una vez<br/>escanear y firmar<br/>(digest)"]:::std
 B --> C["3 Ensayo en staging<br/>con reversión"]:::std
 C --> D[["4 Paquete de entrega<br/>manifiestos, migraciones,<br/>evidencia, runbooks"]]:::main
 D --> E{"5 Aprobación<br/>humana"}:::human
@@ -97,7 +97,7 @@ V([Visitor]):::std --> FD[Front Door + WAF<br/>route table]:::main
 FD -->|"/seguros/auto/*<br/>/blog/*"| NX[Next.js on AKS<br/>migrated routes]:::main
 FD -->|"/*  everything else"| WP[WordPress<br/>legacy]:::legacy
 NX -.->|on failure| ST[Static fallback]:::legacy
-NX -.->|"rollback: route back to WordPress (minutes)"| WP
+NX -.->|"rollback, route back to WordPress (minutes)"| WP
 ${CLASSES}`,
     pipeline: `flowchart LR
 F([Form]):::std --> TX["One transaction<br/>submission + outbox"]:::main
@@ -105,12 +105,12 @@ TX -->|"202 accepted<br/>after commit"| OK([Visitor]):::std
 TX --> OB[(lead_outbox)]:::std
 OB --> W[Worker]:::main
 W -->|"idempotency key = id"| CRM[CRM]:::legacy
-W -->|"CRM down:<br/>wait and retry"| RT[failed_retrying]:::warn
+W -->|"CRM down,<br/>wait and retry"| RT[failed_retrying]:::warn
 RT --> W
 RT -->|"exhausted"| DL[dead_letter<br/>alert and review]:::warn
 ${CLASSES}`,
     cicd: `flowchart LR
-A["1 Pull request<br/>blocking gates:<br/>tests, schema, a11y,<br/>Lighthouse, 301, secrets"]:::std --> B["2 Build once<br/>scan and sign<br/>(digest)"]:::std
+A["1 Pull request<br/>blocking gates<br/>tests, schema, a11y,<br/>Lighthouse, 301, secrets"]:::std --> B["2 Build once<br/>scan and sign<br/>(digest)"]:::std
 B --> C["3 Staging rehearsal<br/>with rollback"]:::std
 C --> D[["4 Delivery package<br/>manifests, migrations,<br/>evidence, runbooks"]]:::main
 D --> E{"5 Human<br/>approval"}:::human

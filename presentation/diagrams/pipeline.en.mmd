@@ -4,7 +4,7 @@ TX -->|"202 accepted<br/>after commit"| OK([Visitor]):::std
 TX --> OB[(lead_outbox)]:::std
 OB --> W[Worker]:::main
 W -->|"idempotency key = id"| CRM[CRM]:::legacy
-W -->|"CRM down:<br/>wait and retry"| RT[failed_retrying]:::warn
+W -->|"CRM down,<br/>wait and retry"| RT[failed_retrying]:::warn
 RT --> W
 RT -->|"exhausted"| DL[dead_letter<br/>alert and review]:::warn
 

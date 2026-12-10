@@ -3,7 +3,7 @@ V([Visitante]):::std --> FD[Front Door + WAF<br/>tabla de rutas]:::main
 FD -->|"/seguros/auto/*<br/>/blog/*"| NX[Next.js en AKS<br/>rutas migradas]:::main
 FD -->|"/*  todo lo demás"| WP[WordPress<br/>heredado]:::legacy
 NX -.->|si falla| ST[Respaldo estático]:::legacy
-NX -.->|"retroceso: la ruta vuelve a WordPress (minutos)"| WP
+NX -.->|"retroceso, la ruta vuelve a WordPress (minutos)"| WP
 
 classDef std fill:#E6F0F4,stroke:#0B5A73,stroke-width:2px,color:#12303D;
 classDef main fill:#0B5A73,stroke:#0B5A73,color:#FFFFFF;

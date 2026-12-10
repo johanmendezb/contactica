@@ -1,5 +1,5 @@
 flowchart LR
-A["1 Pull request<br/>puertas bloqueantes:<br/>pruebas, esquema, a11y,<br/>Lighthouse, 301, secretos"]:::std --> B["2 Construir una vez<br/>escanear y firmar<br/>(digest)"]:::std
+A["1 Pull request<br/>puertas bloqueantes<br/>pruebas, esquema, a11y,<br/>Lighthouse, 301, secretos"]:::std --> B["2 Construir una vez<br/>escanear y firmar<br/>(digest)"]:::std
 B --> C["3 Ensayo en staging<br/>con reversión"]:::std
 C --> D[["4 Paquete de entrega<br/>manifiestos, migraciones,<br/>evidencia, runbooks"]]:::main
 D --> E{"5 Aprobación<br/>humana"}:::human

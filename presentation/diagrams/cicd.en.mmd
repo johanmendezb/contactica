@@ -1,5 +1,5 @@
 flowchart LR
-A["1 Pull request<br/>blocking gates:<br/>tests, schema, a11y,<br/>Lighthouse, 301, secrets"]:::std --> B["2 Build once<br/>scan and sign<br/>(digest)"]:::std
+A["1 Pull request<br/>blocking gates<br/>tests, schema, a11y,<br/>Lighthouse, 301, secrets"]:::std --> B["2 Build once<br/>scan and sign<br/>(digest)"]:::std
 B --> C["3 Staging rehearsal<br/>with rollback"]:::std
 C --> D[["4 Delivery package<br/>manifests, migrations,<br/>evidence, runbooks"]]:::main
 D --> E{"5 Human<br/>approval"}:::human

@@ -3,7 +3,7 @@ V([Visitor]):::std --> FD[Front Door + WAF<br/>route table]:::main
 FD -->|"/seguros/auto/*<br/>/blog/*"| NX[Next.js on AKS<br/>migrated routes]:::main
 FD -->|"/*  everything else"| WP[WordPress<br/>legacy]:::legacy
 NX -.->|on failure| ST[Static fallback]:::legacy
-NX -.->|"rollback: route back to WordPress (minutes)"| WP
+NX -.->|"rollback, route back to WordPress (minutes)"| WP
 
 classDef std fill:#E6F0F4,stroke:#0B5A73,stroke-width:2px,color:#12303D;
 classDef main fill:#0B5A73,stroke:#0B5A73,color:#FFFFFF;
