@@ -18,6 +18,7 @@ Nothing is in production: this is a proposal. The code slice is a working demo, 
 
 ## Done
 
+- Redis outage no longer takes the web app down (`fix(web): degrade gracefully when Redis is unavailable`): cache handler timeouts, breaker and memory write-through; flags provider and rate limiter fail safe; form last-known-good; worker keeps delivering. Verified by 12 new unit tests (`apps/web/test/redis-outage.test.ts`, `packages/feature-flags/test/flags.test.ts`) and live on the rebuilt compose stack with `docker compose stop redis`: `/` and `/productos/seguro-auto` 200, `POST /api/leads` 202, lead delivered to the mock CRM, normal behavior after `start redis`.
 - Repository skeleton, `AGENTS.md`, docs tree with frontmatter, glossary, templates, ADR-0001, state layer.
   Verified by `node scripts/docs-check.mjs` (73 docs, 0 errors, 0 warnings) and a grep for em dashes in docs.
 - Case analysis, reconciled with external verification of 25 vendor facts (9 high confidence, rest medium or low with reasons).

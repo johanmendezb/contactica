@@ -8,6 +8,16 @@ export interface RateLimitResult {
 
 const memory = new Map<string, { count: number; resetAt: number }>();
 
+const REDIS_TIMEOUT_MS = 300;
+/** Redis is non-critical: a call slower than this counts as a failure and the caller falls back to memory. */
+function withTimeout<T>(p: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('redis timeout')), REDIS_TIMEOUT_MS);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
 export function clientKey(headers: Headers): string {
   const ip = headers.get('x-azure-clientip') ?? headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? headers.get('x-real-ip') ?? 'unknown';
   // Only a hash is stored or logged: an IP address is personal data.
@@ -26,8 +36,8 @@ export async function rateLimit(key: string, limit = Number(process.env.RATE_LIM
   if (redis) {
     try {
       const redisKey = `contactica:rl:leads:${key}:${windowId}`;
-      const count = await redis.incr(redisKey);
-      if (count === 1) await redis.expire(redisKey, windowSeconds + 5);
+      const count = await withTimeout(redis.incr(redisKey));
+      if (count === 1) await withTimeout(redis.expire(redisKey, windowSeconds + 5));
       return { allowed: count <= limit, retryAfterSeconds };
     } catch {
       /* fall through to the in-memory window */

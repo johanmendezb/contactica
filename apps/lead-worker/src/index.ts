@@ -23,7 +23,7 @@ health.listen(config.healthPort, () =>
 );
 // Feature flags (ADR-0014): runtime overrides come from Redis locally; without REDIS_URL the registry defaults apply.
 const redis = config.redisUrl
-  ? new Redis(config.redisUrl, { maxRetriesPerRequest: 1, connectTimeout: 1000, commandTimeout: 500, lazyConnect: false })
+  ? new Redis(config.redisUrl, { maxRetriesPerRequest: 1, connectTimeout: 500, commandTimeout: 300, enableOfflineQueue: false, retryStrategy: (n) => Math.min(n * 200, 2000) })
   : null;
 redis?.on('error', () => undefined); // an unreachable Redis falls back to registry defaults (logged once by the flags package)
 await initFlags({ redis, cacheTtlMs: 1000, logger: (msg, fields) => log('warn', msg, fields as LogFields) });

@@ -37,6 +37,19 @@ Zero downtime is built in layers inside one cloud, not promised by a single mech
 
 Layer 4 does not help when the edge itself fails, which is the case P0; that risk is handled by edge change governance and contract tests (Decision D-12).
 
+## Dependency failure matrix
+
+Decision: only the leads PostgreSQL database is on the critical path of lead acceptance. Every other dependency degrades the experience, never the 202. Verified locally on the compose stack (2026-12-10, `docker compose stop redis`) unless stated.
+
+| Dependency | Effect on pages | Effect on lead acceptance | Effect on delivery to the CRM | Verified how |
+|---|---|---|---|---|
+| Redis | Warm pods keep serving: the cache handler writes through to a per-process map and every Redis call has a 300 ms timeout plus a 5 s circuit breaker. A cold pod needs Directus to render. | None: the rate limiter falls back to an in-memory window; the form definition has a last-known-good copy. | None: the worker reads flags with the registry default (`lead-crm-delivery` is on). | Live: `/` and `/productos/seguro-auto` 200, `POST /api/leads` 202, lead delivered to the mock CRM; unit tests in `apps/web/test/redis-outage.test.ts` and `packages/feature-flags/test/flags.test.ts`. |
+| Directus (CMS) | Cached pages and fetch results keep serving (ISR, stale on failure); an uncached render returns an error page. Note: the local Directus uses Redis for its own cache and rate limiter and answers 500 while Redis is down, so a cold pod without Redis cannot render. | A warm pod validates against the last-known-good form definition; a cold pod answers 503 with `Retry-After`. | None (the outbox holds the payload). | Live (Redis-down run above shows the Directus 500 root cause); code in `apps/web/src/lib/content.ts`. |
+| Leads database | Pages unaffected (they do not read it). | Lead requests answer 503 with `Retry-After`: the 202 is only sent after the transaction commits. | Paused: the worker retries its claim; nothing is lost because nothing was acknowledged. | Route test `apps/web/test/leads-route.test.ts` (store failure path). |
+| CRM | Unaffected. | Unaffected (leads wait in the outbox). | Retries with backoff, then dead letter after the max attempts; replay by runbook. | Worker unit and integration tests, demo script step with CRM mode `fail`. |
+| Flags provider (Redis locally, Azure App Configuration in production) | Registry defaults apply and one warning is logged per flag. | Unaffected. | The worker keeps running on the registry default. | Unit tests (hanging and failing provider return defaults, no repeated calls inside the cache window). |
+| Front Door or WAF | Full outage from the visitor side (the origin is unreachable). | Same. | Unaffected: the worker pulls from the database. | Assumption: provider-run drill; handled by edge change governance (D-12). |
+
 ## Blue/green inside AKS
 
 - Two Deployments, `web-blue` and `web-green`; the production HTTPRoute has a single backendRef to the active color.

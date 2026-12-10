@@ -11,8 +11,13 @@
  *    the entry was written. This replaces a tag -> keys index: no sets to maintain, no unbounded growth.
  *  - Entries expire after CACHE_TTL_SECONDS (default 7 days); set Redis maxmemory-policy allkeys-lru.
  *  - Buffer and Map values (rscData, segmentData) are serialized explicitly.
- *  - Redis errors are swallowed: a cache outage must be a miss, never a failed request.
- *  - Without REDIS_URL the handler uses a bounded process-local Map (same semantics, not shared).
+ *  - Redis is a non-critical dependency. Every command has a hard timeout (REDIS_OP_TIMEOUT_MS, default 300) and
+ *    a try/catch; a failure opens a short circuit breaker (REDIS_BREAKER_MS, default 5000) so later calls skip
+ *    Redis and fail fast instead of waiting. Writes always go to the per-process Map too (write-through), so
+ *    while Redis is down the pod keeps serving what it already rendered. Nothing is ever thrown into Next.
+ *  - Tag revalidations are also recorded locally, so an entry invalidated during an outage stays a miss after Redis returns.
+ *  - Failures are logged once per interval (REDIS_LOG_INTERVAL_MS, default 30000), never per request.
+ *  - Without REDIS_URL the handler uses only the bounded process-local Map (same semantics, not shared).
  * Limit: revalidation is "blocking" (a stale entry becomes a miss) rather than stale-while-revalidate.
  * The 'use cache' directive is not used by this app, so `cacheHandlers` (plural) is not configured.
  */
@@ -21,15 +26,55 @@ const Redis = require('ioredis');
 const PREFIX = process.env.CACHE_KEY_PREFIX || 'contactica:next';
 const TTL = Number(process.env.CACHE_TTL_SECONDS || 7 * 24 * 3600);
 const MAX_LOCAL = 500;
+const OP_TIMEOUT = Number(process.env.REDIS_OP_TIMEOUT_MS || 300);
+const BREAKER_MS = Number(process.env.REDIS_BREAKER_MS || 5000);
+const LOG_INTERVAL = Number(process.env.REDIS_LOG_INTERVAL_MS || 30000);
 
 let redis;
+let breakerUntil = 0;
+let lastLog = 0;
+
+function logOnce(err) {
+  const now = Date.now();
+  if (now - lastLog < LOG_INTERVAL) return;
+  lastLog = now;
+  console.warn(JSON.stringify({ ts: new Date(now).toISOString(), level: 'warn', service: 'web', msg: 'cache_redis_degraded', error: err && err.name ? err.name : 'Error', fallback: 'process_memory' }));
+}
+
 function client() {
   if (redis !== undefined) return redis;
   const url = process.env.REDIS_URL;
   if (!url) return (redis = null);
-  redis = new Redis(url, { maxRetriesPerRequest: 1, connectTimeout: 1000, commandTimeout: 1000, enableOfflineQueue: false });
-  redis.on('error', () => {});
+  redis = new Redis(url, {
+    maxRetriesPerRequest: 1,
+    connectTimeout: 500,
+    commandTimeout: OP_TIMEOUT,
+    enableOfflineQueue: false,
+    retryStrategy: (n) => Math.min(n * 200, 2000), // lazy reconnect in the background, capped
+  });
+  redis.on('error', logOnce);
   return redis;
+}
+
+/** Runs one Redis operation under a hard timeout. Returns undefined when Redis is absent, the breaker is open, or the call fails. */
+async function viaRedis(fn) {
+  const r = client();
+  if (!r || Date.now() < breakerUntil) return undefined;
+  let timer;
+  try {
+    return await Promise.race([
+      fn(r),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error('redis timeout'), { name: 'TimeoutError' })), OP_TIMEOUT);
+      }),
+    ]);
+  } catch (err) {
+    breakerUntil = Date.now() + BREAKER_MS;
+    logOnce(err);
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const local = new Map();
@@ -69,59 +114,63 @@ module.exports = class RedisCacheHandler {
   }
 
   async get(key, ctx = {}) {
-    const r = client();
-    let entry;
     try {
-      if (r) {
-        const text = await r.get(this.entryKey(key));
-        entry = text ? deserialize(text) : undefined;
-      } else {
-        entry = local.get(this.entryKey(key));
+      const k = this.entryKey(key);
+      const text = await viaRedis((r) => r.get(k));
+      let entry = text ? deserialize(text) : undefined;
+      if (!entry) {
+        entry = local.get(k); // Redis absent, down, or a miss: the process copy still counts
+        if (entry && Date.now() - entry.lastModified > TTL * 1000) entry = undefined;
       }
       if (!entry) return null;
       const tags = [...new Set([...(entry.tags || []), ...(ctx.softTags || [])])];
       if (tags.length) {
-        const stamps = r ? await r.mget(tags.map((t) => `${PREFIX}:tag:${t}`)) : tags.map((t) => localTags.get(t));
-        if (stamps.some((s) => s && Number(s) > entry.lastModified)) return null;
+        const remote = await viaRedis((r) => r.mget(tags.map((t) => `${PREFIX}:tag:${t}`)));
+        const stamps = tags.map((t, i) => Math.max(Number(localTags.get(t) || 0), Number((remote && remote[i]) || 0)));
+        if (stamps.some((s) => s > entry.lastModified)) return null;
       }
       return { value: entry.value, lastModified: entry.lastModified };
-    } catch {
+    } catch (err) {
+      logOnce(err);
       return null;
     }
   }
 
   async set(key, data, ctx = {}) {
     if (data === null || data === undefined) return;
-    const entry = { value: data, tags: tagsOf(data, ctx), lastModified: Date.now() };
-    const r = client();
     try {
-      if (r) {
-        await r.set(this.entryKey(key), serialize(entry), 'EX', TTL);
-      } else {
-        local.set(this.entryKey(key), entry);
-        if (local.size > MAX_LOCAL) local.delete(local.keys().next().value);
-      }
-    } catch {
-      /* a cache write failure is not a request failure */
+      const entry = { value: data, tags: tagsOf(data, ctx), lastModified: Date.now() };
+      const k = this.entryKey(key);
+      local.set(k, entry);
+      if (local.size > MAX_LOCAL) local.delete(local.keys().next().value);
+      const text = serialize(entry);
+      await viaRedis((r) => r.set(k, text, 'EX', TTL));
+    } catch (err) {
+      logOnce(err); /* a cache write failure is not a request failure */
     }
   }
 
   async revalidateTag(tags) {
-    const list = Array.isArray(tags) ? tags : [tags];
-    const now = String(Date.now());
-    const r = client();
     try {
-      if (r) {
+      const list = Array.isArray(tags) ? tags : [tags];
+      const now = String(Date.now());
+      for (const t of list) localTags.set(t, now);
+      await viaRedis((r) => {
         const pipe = r.pipeline();
         for (const t of list) pipe.set(`${PREFIX}:tag:${t}`, now, 'EX', TTL);
-        await pipe.exec();
-      } else {
-        for (const t of list) localTags.set(t, now);
-      }
-    } catch {
-      /* swallowed on purpose; the periodic reconcile job from the rendering doc covers a missed invalidation */
+        return pipe.exec();
+      });
+    } catch (err) {
+      logOnce(err); /* the periodic reconcile job from the rendering doc covers a missed remote invalidation */
     }
   }
 
   resetRequestCache() {}
+
+  /** Test hook: replaces the Redis client and resets breaker and log throttle. */
+  static __setClientForTest(c) {
+    redis = c;
+    breakerUntil = 0;
+    lastLog = 0;
+  }
 };

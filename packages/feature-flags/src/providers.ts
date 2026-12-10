@@ -50,33 +50,46 @@ export interface RegistryRedisProviderOptions {
   redis: OverrideStore;
   /** How long one read of the overrides is reused. Short, so a toggle takes effect within about a second. */
   cacheTtlMs?: number;
+  /** Hard timeout for one read of the overrides. A slower Redis counts as down. Default 300 ms. */
+  timeoutMs?: number;
   now?: () => number;
 }
 
 /**
  * Local and CI provider. Value = Redis override if present, else the registry default. Mimics what Azure
  * App Configuration does in production: a toggle written at runtime is seen without a restart or a deploy.
- * A Redis error is thrown to OpenFeature, which reports it so the caller can fall back to the registry default.
+ * Fail-safe: a Redis error or timeout resolves to the registry default (reason ERROR, so isEnabled logs it once)
+ * and is remembered for one cache TTL, so an outage costs one failed call per second, not one per evaluation.
  */
 export class RegistryRedisProvider extends BooleanOnlyProvider {
   readonly metadata = { name: 'registry-redis' };
   private cache: { at: number; values: Promise<Record<string, string>> } | null = null;
   private readonly ttl: number;
   private readonly now: () => number;
+  private readonly timeoutMs: number;
+  private failedAt = -Infinity;
 
   constructor(private readonly opts: RegistryRedisProviderOptions) {
     super();
     this.ttl = opts.cacheTtlMs ?? 1000;
+    this.timeoutMs = opts.timeoutMs ?? 300;
     this.now = opts.now ?? Date.now;
   }
 
   private async overrides(): Promise<Record<string, string>> {
     const t = this.now();
     if (this.cache && t - this.cache.at < this.ttl) return this.cache.values;
-    const values = this.opts.redis.hgetall(OVERRIDES_KEY); // the in-flight promise is shared by concurrent callers
+    if (t - this.failedAt < Math.max(this.ttl, 1)) throw new Error('flag overrides unavailable (recent failure)');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('flag overrides read timed out')), this.timeoutMs);
+    });
+    // the in-flight promise is shared by concurrent callers
+    const values = Promise.race([Promise.resolve().then(() => this.opts.redis.hgetall(OVERRIDES_KEY)), timeout]).finally(() => clearTimeout(timer));
     this.cache = { at: t, values };
     values.catch(() => {
-      if (this.cache?.values === values) this.cache = null; // never cache a failure
+      this.failedAt = t;
+      if (this.cache?.values === values) this.cache = null; // never cache a failure as a value
     });
     return values;
   }
@@ -84,7 +97,13 @@ export class RegistryRedisProvider extends BooleanOnlyProvider {
   protected async resolveBoolean(flagKey: string, defaultValue: boolean): Promise<ResolutionDetails<boolean>> {
     const def = this.opts.registry.get(flagKey);
     if (!def) return { value: defaultValue, reason: StandardResolutionReasons.ERROR, errorCode: ErrorCode.FLAG_NOT_FOUND };
-    const override = parseOverride((await this.overrides())[flagKey]);
+    let raw: string | undefined;
+    try {
+      raw = (await this.overrides())[flagKey];
+    } catch {
+      return { value: def.default, reason: StandardResolutionReasons.ERROR, errorCode: ErrorCode.GENERAL, variant: def.default ? 'on' : 'off' };
+    }
+    const override = parseOverride(raw);
     if (override !== undefined) return { value: override, reason: StandardResolutionReasons.TARGETING_MATCH, variant: override ? 'on' : 'off' };
     return { value: def.default, reason: StandardResolutionReasons.DEFAULT, variant: def.default ? 'on' : 'off' };
   }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FormDefinition } from '@contactica/lead-contract';
 import { DirectusError, isDraft, publishedFilter, readItems, siteFilter } from './directus';
 import { env } from './env';
+import { log } from './log';
 import type { Article, NavItem, Page, Product, SiteSettings } from './types';
 
 type Filter = Record<string, unknown>;
@@ -108,12 +109,24 @@ export type FormRow = z.infer<typeof FormRow>;
 
 const FORM_FIELDS = ['id', 'key', 'name', 'version', 'success_message', 'consent_text.id', 'consent_text.code', 'consent_text.version', 'consent_text.body', 'fields.*'];
 
+/** Last form definition read per item tag. Lets lead acceptance survive a CMS (or CMS dependency) outage on a warm pod. */
+const lastKnownForms = new Map<string, FormRow>();
+
 async function readForm(extra: Filter, itemTag: string): Promise<FormRow | null> {
   const { draft, filter } = await scope(extra);
-  const rows = await readItems<unknown>('forms', { filter, fields: FORM_FIELDS, limit: 1 }, { tags: ['forms', 'form_fields', 'consent_texts', itemTag] }, draft);
+  let rows: unknown[];
+  try {
+    rows = await readItems<unknown>('forms', { filter, fields: FORM_FIELDS, limit: 1 }, { tags: ['forms', 'form_fields', 'consent_texts', itemTag] }, draft);
+  } catch (err) {
+    const stale = draft ? undefined : lastKnownForms.get(itemTag);
+    if (!stale) throw err;
+    log('warn', 'form_served_from_last_known_good', { form: itemTag });
+    return stale;
+  }
   if (!rows[0]) return null;
   const parsed = FormRow.parse(rows[0]);
   parsed.fields = [...parsed.fields].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  if (!draft) lastKnownForms.set(itemTag, parsed);
   return parsed;
 }
 

@@ -116,3 +116,36 @@ describe('fail-safe', () => {
     expect(await isEnabled('lead-form-v2')).toBe(false);
   });
 });
+
+describe('Redis outage', () => {
+  it('a hanging Redis times out fast and returns the registry default', async () => {
+    const hanging: OverrideStore = { hgetall: () => new Promise(() => undefined) };
+    const { RegistryRedisProvider } = await import('../src/index.js');
+    const provider = new RegistryRedisProvider({ registry, redis: hanging, timeoutMs: 20 });
+    await initFlags({ registry, provider, logger: vi.fn() });
+    const started = Date.now();
+    expect(await isEnabled('lead-crm-delivery')).toBe(true);
+    expect(await isEnabled('lead-form-v2')).toBe(false);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+  it('after a failure it does not hit Redis again within the cache window, then recovers', async () => {
+    let t = 0;
+    let down = true;
+    const calls = { n: 0 };
+    const redis: OverrideStore = {
+      hgetall: async () => {
+        calls.n++;
+        if (down) throw new Error('ECONNREFUSED');
+        return { 'lead-form-v2': 'on' };
+      },
+    };
+    const { RegistryRedisProvider } = await import('../src/index.js');
+    await initFlags({ registry, provider: new RegistryRedisProvider({ registry, redis, cacheTtlMs: 1000, now: () => t }), logger: vi.fn() });
+    expect(await isEnabled('lead-form-v2')).toBe(false);
+    expect(await isEnabled('lead-form-v2')).toBe(false);
+    expect(calls.n).toBe(1);
+    down = false;
+    t = 1500;
+    expect(await isEnabled('lead-form-v2')).toBe(true);
+  });
+});
