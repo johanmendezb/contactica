@@ -71,20 +71,22 @@ Three decisions to highlight. One, pages are pre-rendered and cached, so if Dire
 
 ---
 
-## 4. We migrate route by route, and every step can be reversed
+## 4. Without stopping operations, in five layers
 
 **On-slide text**
-- Strangler fig at Front Door, one route, one origin, one reversible change
-- No DNS change, no big-bang cutover
-- Rollback = point the route back to WordPress (minutes)
+- Route-by-route migration, each route goes back to WordPress in minutes
+- Blue/green on AKS, rollback in seconds
+- Three Azure zones, a zone failure does not take the site down
+- Static fallback, if the cluster does not respond, Front Door serves the essentials
+- Lead queue, if the CRM goes down, no accepted lead is lost
 
 **Visual**
-Simplified version (9 nodes) of `docs/40-architecture/edge-routing-and-coexistence.md` ("Route table example" table and sequence diagram). Visitor, Front Door + WAF, a 3-row route table (`/seguros/auto/*` and `/blog/*` to Next.js, `/*` to WordPress), WordPress, Next.js on AKS, static fallback. Beside it, five availability layers in one line, route-by-route migration, blue/green, zones, static fallback, outbox. Callout. "Multi-cloud rejected".
+Five uniform cards, each with the layer name and one line of what it protects. No route diagram. The strangler fig, DNS and the multi-cloud decision live only in the notes. Source `docs/40-architecture/edge-routing-and-coexistence.md`.
 
 **Speaker notes**
 This answers the question on migration and coexistence with zero downtime. The technique is called strangler fig, the new platform grows around the old one and replaces it in parts. Front Door remains the single public entry and decides per route. A whole section, for example the blog or a product, moves to the new origin with a configuration change. WordPress stays alive for everything else and there is no DNS change and no big-bang day.
 
-Each slice has a cycle. URL inventory, build, validation on a preview URL comparing against the original, the route change as a reviewed change request, an observation window, and only then retiring the WordPress route. Rollback is pointing the route back to WordPress, and that takes minutes.
+Each migration has a cycle. URL inventory, build, validation on a preview URL comparing against the original, the route change as a reviewed change request, an observation window, and only then retiring the WordPress route. Rollback is pointing the route back to WordPress, and that takes minutes.
 
 To be precise, zero downtime is a property of the mechanism, not an absolute promise. It is built in layers, route-by-route migration, blue/green releases inside AKS (one switch, verified before traffic, rollback in seconds), three availability zones, a static fallback and the lead queue. We rejected multi-cloud because the shared database would remain a single point of failure and it would add a second provider to coordinate. One condition, the provider must manage these routes as versioned code; it is part of the edge change governance agreement.
 
@@ -94,20 +96,22 @@ To be precise, zero downtime is a property of the mechanism, not an absolute pro
 
 ---
 
-## 5. We protect SEO with an inventory, tested redirects and the same URL whenever possible
+## 5. We protect SEO in every migration
 
 **On-slide text**
-- Versioned 301 map tested in CI, no chains, no 404s
-- SSG/ISR per page type; metadata, sitemaps and structured data
-- GTM off the critical path, with an owner per tag
+- URL inventory (sitemaps, Search Console and analytics)
+- 301 redirects tested in CI, no chains and no 404s
+- The same URL whenever possible
+- Metadata, sitemaps and structured data per page
+- GTM off the critical path and Search Console watched after every migration
 
 **Visual**
-Four-row table "page type, rendering, reason". Home, product and landing (SSG/ISR with revalidation on publish); articles (ISR); search and simulators (SSR only if request-dependent); preview (draft mode). Below, a chain of six chips, inventory, 301 map, metadata, sitemap per site, JSON-LD, performance budget. Source `docs/10-product/case-analysis.md`, positions P7 to P9.
+Three-row table "page type, rendering, reason" (home, product and landing with SSG/ISR; articles with ISR; search and simulators with SSR only if needed). Below, five numbered steps. Draft-mode preview is editorial, not SEO, so it stays out of the table. Source `docs/10-product/case-analysis.md`, positions P7 to P9.
 
 **Speaker notes**
 It has to be said clearly, a technology migration is a risk event for SEO. Our goal is neutral first and positive afterwards, thanks to the speed improvement.
 
-The plan has six pieces. First, a complete URL inventory from the WordPress crawl, sitemaps, Search Console and the most visited pages. Second, a 301 redirect map in git, tested on every change, every old URL answers 200 or a single permanent redirect, with no chains and no 404s, kept for at least twelve months. We keep the same URLs whenever we can. Third, rendering per page type, home, products and landings static with incremental regeneration when content is published; articles with ISR; and SSR only where the page truly depends on the request. Fourth, dynamic metadata with canonical, one sitemap per site and structured data, organization, breadcrumbs, FAQ, article and financial product.
+The five steps on the slide rest on these pieces, and the table shows how we render each page type. Draft-mode preview exists for editors, it is not an SEO topic. First, a complete URL inventory from the WordPress crawl, sitemaps, Search Console and the most visited pages. Second, a 301 redirect map in git, tested on every change, every old URL answers 200 or a single permanent redirect, with no chains and no 404s, kept for at least twelve months. We keep the same URLs whenever we can. Third, rendering per page type, home, products and landings static with incremental regeneration when content is published; articles with ISR; and SSR only where the page truly depends on the request. Fourth, dynamic metadata with canonical, one sitemap per site and structured data, organization, breadcrumbs, FAQ, article and financial product.
 
 Fifth piece, Core Web Vitals against GTM. With Marketing, Data and Media we inventory tags with an owner for each, remove dead ones, load GTM off the critical path and behind consent, and set a performance budget in CI. We never remove a tag without its owner's sign-off, so we do not lose measurement. Server-side tagging we evaluate later, with data.
 
@@ -140,18 +144,18 @@ On the right, the leads, in another database. The reason is twofold, nobody else
 
 ---
 
-## 7. We hand the provider a package with evidence, rehearsed and reversible
+## 7. We hand over a rehearsed, reversible package
 
 **On-slide text**
-- We validate quality, schema, security and performance before handoff
-- The provider applies; we never hold production credentials
-- Deploy is not release, feature flags, off without a deploy
+- Deploy is not release
 
 **Visual**
-Simplified version (6 nodes) of `docs/70-operations/ci-cd-pipeline.md` ("The diagram"), 1 Pull request with blocking gates (tests, schema, accessibility, Lighthouse, 301 map, secrets and dependencies), 2 Build once and sign, 3 Staging rehearsal with rollback, 4 Delivery package with evidence, 5 Approval, 6 The provider applies and we verify with external checks. Return arrow, "failure, previous digest". Below the pipeline, a compact 4-row matrix of release classes (standard, low-risk patch, hotfix, high-uncertainty feature with flags), strategy, rollback, provider steps. Source `docs/70-operations/release-process.md`, "Release classes". Package content reference, `docs/70-operations/delivery-package.md`, section "Layout".
+Only the CI/CD pipeline diagram, six nodes (pull request gates, build once, staging rehearsal, delivery package, human approval, the provider applies). Below, the release-class table labelled "Deploy is not release" with the high-uncertainty row highlighted (flag on, 5/25/100%, off without a deploy). The fixed apply order lives only in the notes. Source `docs/70-operations/ci-cd-pipeline.md` and `docs/70-operations/release-process.md`, "Release classes".
 
 **Speaker notes**
 This is the answer to the deployment pillar. Since the provider controls production, our job is to hand over something so well verified that applying it is routine, not a bet.
+
+While I show the diagram and the flags row I say three things. We validate quality, schema, security and performance before handoff. The provider applies, and we never hold production credentials. And deploy is not release, feature flags are turned off without a deploy.
 
 GitHub Actions validates everything on our side. On every pull request, as blocking gates, types, unit tests and integration tests with a temporary database, schema integrity with Directus and Flyway, end-to-end tests of the critical journeys, accessibility, Lighthouse budgets, the redirect map, and scans for secrets, dependencies and code. When it reaches main, the image is built once, scanned, a bill of materials is generated and it is signed. Then exactly that image is rehearsed in staging, including a rollback rehearsal.
 
@@ -171,7 +175,7 @@ Deploy is not release. New or risky features ship behind a feature flag that we 
 
 ---
 
-## 8. Live, a lead survives the CRM outage and we show the delivery package
+## 8. Live, a lead survives the CRM outage
 
 **On-slide text**
 - 1. Lead accepted and delivered
@@ -180,7 +184,7 @@ Deploy is not release. New or risky features ship behind a feature flag that we 
 - 4. The delivery package, inside
 
 **Visual**
-Shared screen, not a static slide, terminal and the mock CRM page side by side. The slide stays as a fallback sheet with the four steps and a pre-captured screenshot of each result (see `presentation/agenda-and-run-of-show.md` for the time cues).
+Shared screen, not a static slide, terminal and the mock CRM page side by side. The slide shows the seven steps and the inner diagram, with no plan B banner (see `presentation/agenda-and-run-of-show.md` for the time cues and the fallback plan).
 
 **Speaker notes**
 I am switching to my screen. On the left I have a terminal, and on the right the page of a mock CRM that refreshes every two seconds.
@@ -189,26 +193,34 @@ Step one. I submit a lead through the form. I get "accepted" and within seconds 
 
 Two honest clarifications, the CRM is a simulator, the real one we define with you; and this mechanism protects leads that reach our origin. What the firewall blocks earlier does not reach us, and that is why the next section covers it.
 
+Plan B, for me only. If the live demo fails, I show the recorded output from docs/60-specs/demo-runbook.md and narrate the same steps.
+
 **Timing** 4 min
 
 **Transition** That last clarification takes us straight to the hardest scenario in the case, the provider's firewall takes the portal down.
 
 ---
 
-## 9. In the first 60 minutes of a P0, roles, cadence and an edge rollback lead
+## 9. The first 60 minutes of a P0
 
 **On-slide text**
-- One bridge, one voice, an update every 15 minutes even with no news
-- Request the edge rollback before minute 15; propagation up to ~20 min
-- Blameless post-mortem in 48 to 72 hours, with actions and owners
+- Agents during the incident
+- Incident analyst, reads telemetry read-only and proposes hypotheses with evidence
+- Update writer, a draft every 15 minutes, a person sends it
+- Post-mortem assistant, orders the timeline
+- AI proposes, a person decides and acts
 
 **Visual**
-Horizontal 0-60 timeline with five segments (0-5 declare and roles; 5-15 scope and first update; 15-30 rollback and lead fallback; 30-45 verify through the real edge; 45-60 stabilize and recovery update). Source `docs/70-operations/runbooks/p0-incident-runbook.md`, section "Minute by minute". Below, 4 roles (commander, tech lead, provider liaison, comms). 10 nodes at most.
+Horizontal 0-60 timeline with five segments (0-5 declare and roles; 5-15 scope and first update; 15-30 rollback and lead fallback; 30-45 verify through the real edge; 45-60 stabilize and recovery update). Below, a compact "Agents during the incident" row with three agents and the note "AI proposes, a person decides and acts". The four roles and the three key points live only in the notes. Source `docs/70-operations/runbooks/p0-incident-runbook.md`, "Minute by minute".
 
 **Speaker notes**
 Minute 0 to 5. I declare the P0 without waiting for certainty, because declaring and downgrading later is cheap and declaring late is not. I name the roles, commander, tech lead, provider liaison, a single communications voice and a scribe. I open a single bridge and ask to freeze edge changes. Minute 5 to 15, with our external monitors, which do not depend on the provider, I scope which routes and regions fail, ask for the change log and cross-check timestamps. The first update goes out, with facts and no invented ETA. Minute 15 to 30. I request the rollback, meaning redeploy the last known-good edge configuration, or switch the WAF rule to detection mode. Since propagation can take up to about twenty minutes, I do not declare victory early. I activate the alternate contact path. Minute 30 to 60. I verify through the real edge, test a lead end to end and send the recovery update.
 
 With the provider I unblock coordination through a prior agreement, a joint runbook, a change calendar and contract tests after any change. An uncomfortable truth, leads blocked by the WAF never reached us, and we say so and quantify it with their logs. A kill switch is one more mitigation option. Afterwards, a blameless post-mortem with timeline, impact, cause and actions with owners.
+
+Three key points to say while I show the timeline. One bridge, one voice, an update every 15 minutes even with no news. Request the edge rollback before minute 15, with propagation up to about 20 minutes. Blameless post-mortem in 48 to 72 hours, with actions and owners. The four roles are commander, tech lead, provider liaison and communications with a single voice.
+
+During the incident I lean on three AI agents. The incident analyst reads telemetry read-only and proposes hypotheses with evidence. The update writer prepares a draft every 15 minutes and a person sends it. The post-mortem assistant orders the timeline. The agents use read-only access through MCP and never receive production credentials. AI proposes, a person decides and acts.
 
 **Timing** 3.5 min
 
@@ -216,7 +228,7 @@ With the provider I unblock coordination through a prior agreement, a joint runb
 
 ---
 
-## 10. With a Mid and a Junior we assign outcomes, not tickets, and pair on risky work
+## 10. Each person owns an outcome
 
 **On-slide text**
 - Lead, architecture, CI/CD, package, provider, lead pipeline
@@ -224,18 +236,18 @@ With the provider I unblock coordination through a prior agreement, a joint runb
 - Junior, blocks, accessibility, SEO, fixtures; everyone tests their own code
 
 **Visual**
-Three columns (Lead, Mid, Junior) with "owns", one "Tests" row per person and "decides alone". A strip stating "everyone writes unit tests for their own code (Definition of Done)" and a bottom strip with 4 "done in pairs" items (301 map of each slice, schema migrations, form and CRM adapter, edge contract tests). Source `docs/30-team-and-ai/team-ownership.md`.
+Three columns (Lead, Mid, Junior) with "owns", one "Tests" row per person and "decides alone". A strip stating "everyone writes unit tests for their own code (Definition of Done)" and a bottom strip with 4 "done in pairs" items (301 map of each migration, schema migrations, form and CRM adapter, edge contract tests). Source `docs/30-team-and-ai/team-ownership.md`.
 
 **Speaker notes**
 This slide answers how I would distribute work with a Mid-level and a Junior developer. The principle is to delegate outcomes, not tickets, each person owns a workstream, with clear limits on what they decide alone and what they decide with others.
 
 As lead, I carry the architecture and decision records, CI/CD and the delivery package, the provider interface, and the critical lead path, because an error there loses money. The Mid owns, end to end, content rendering and migration, the Directus to Next.js data layer, the WordPress scripts and the redirect map, and is my deputy in incidents. The Junior builds the block library, the metadata and structured data, the accessibility checks and the validation reports between source and target; that is high-value, bounded work.
 
-Testing has owners too. Every engineer writes unit tests for their own code, it is part of the Definition of Done. The Mid owns integration tests (the Directus data layer, the leads route against a real database, the worker against a mock CRM), the end-to-end critical journeys with Playwright, and the regression suite per slice. URL parity and an HTML and metadata diff between the old and the new site. The Junior owns unit tests of the block library, accessibility checks (axe in CI plus a manual keyboard pass), SEO regression checks and the test fixtures, and pairs with the Mid on E2E. I own the test strategy and the CI gates, the contract tests (CRM adapter and the edge suite with the provider) and release verification.
+Testing has owners too. Every engineer writes unit tests for their own code, it is part of the Definition of Done. The Mid owns integration tests (the Directus data layer, the leads route against a real database, the worker against a mock CRM), the end-to-end critical journeys with Playwright, and the regression suite per migration. URL parity and an HTML and metadata diff between the old and the new site. The Junior owns unit tests of the block library, accessibility checks (axe in CI plus a manual keyboard pass), SEO regression checks and the test fixtures, and pairs with the Mid on E2E. I own the test strategy and the CI gates, the contract tests (CRM adapter and the edge suite with the provider) and release verification.
 
 Weekly sync with the provider (daily in go-live weeks). The reason, provider changes need lead time for formal approvals, and a fixed slot keeps a joint change calendar, which avoids uncoordinated edge changes like the one in the P0 scenario.
 
-To avoid becoming a bottleneck with the Junior, pairing is intentional and limited. I do it on the first slice of each area and on eight risky items, and the Mid is second reviewer of their pull requests. Documents and ADRs get knowledge out of a single head. The real risk is overload; that is why scope is strict.
+To avoid becoming a bottleneck with the Junior, pairing is intentional and limited. I do it on the first migration of each area and on eight risky items, and the Mid is second reviewer of their pull requests. Documents and ADRs get knowledge out of a single head. The real risk is overload; that is why scope is strict.
 
 **Timing** 2 min
 
@@ -265,17 +277,17 @@ This repository was built this way. For the Mid and the Junior it means the same
 
 ---
 
-## 12. In 12 weeks the first slice is in production, and we measure success against a baseline
+## 12. In 12 weeks, the first migration in production
 
 **On-slide text**
-- Weeks 1-2 discovery; 3-4 foundation; 5-7 first slice; 8-9 controlled rollout; 10-12 expand
-- Quarter success. CWV p75 and organic traffic of migrated routes, 0 lost leads, forms from weeks to days, releases with a rehearsed rollback
+- Weeks 1-2 discovery; 3-4 foundation; 5-7 first migration; 8-9 controlled rollout; 10-12 expand
+- Five measures, speed of migrated pages, organic traffic, lost leads, time to launch a form, releases with a proven rollback
 
 **Visual**
-Five-phase bar (12 weeks) with one milestone per phase, taken from `docs/10-product/quarter-roadmap.md` (gantt diagram and "Phases" section). Below, a "How we measure the quarter's success" row with five measures, baseline first, then target, no invented figures.
+Five-phase bar (12 weeks) with one readable line per phase, taken from `docs/10-product/quarter-roadmap.md` (gantt diagram and "Phases" section). Below, five measures with a plain label and a dark target line, no invented figures.
 
 **Speaker notes**
-The quarter has five phases. Weeks one and two, discovery, decisions, access and baselines for performance, traffic and leads. Three and four, foundation, with the pipeline, a rehearsed test package in staging and the content model. Five to seven, the first slice, with forms as content, the lead queue, the 301 map and edge contract tests. Eight and nine, controlled rollout, with a change freeze after go-live and the P0 runbook rehearsed. Ten to twelve, second slice and tag cleanup with sign-off from their owners. It is an ambitious plan for three people, which is why we start with the lead path and leave the microsites for last.
+The quarter has five phases. Weeks one and two, discovery, decisions, access and baselines for performance, traffic and leads. Three and four, foundation, with the pipeline, a rehearsed test package in staging and the content model. Five to seven, the first migration, with forms as content, the lead queue, the 301 map and edge contract tests. Eight and nine, controlled rollout, with a change freeze after go-live and the P0 runbook rehearsed. Ten to twelve, second migration and tag cleanup with sign-off from their owners. It is an ambitious plan for three people, which is why we start with the lead path and leave the microsites for last.
 
 This is how we measure the quarter's success, always against a baseline we set in the first two weeks, without promising figures we do not have today. One. Core Web Vitals at the 75th percentile for migrated routes, against that baseline. Two, organic traffic on those routes, stable or better. Three, zero accepted leads lost. Four, the time to create a new form as content, from weeks to days. Five, every release with a rollback rehearsed before it ships. Thank you; I am ready for your questions.
 

@@ -162,32 +162,32 @@ function newSlide(i, master = "CONTENT") {
   takeawaysCol(s, d.bullets, 10.1, 1.9, 2.65, 1.6);
 }
 
-// 4 routing
+// 4 five layers
 {
   const s = newSlide(3), d = D[3], c = T.s4;
   title(s, d.title);
-  const im = fitImage(s, "routing", MX, 1.7, CW, 2.6, { left: false });
-  label(s, c.layersTitle, MX, 4.45, 6);
-  const n = c.layers.length, gap = 0.15, w = (9.4 - gap * (n - 1)) / n;
-  c.layers.forEach((t, i) => chip(s, t, MX + i * (w + gap), 4.8, w, 0.7, { size: 13 }));
-  chip(s, c.rejected, MX + 9.4 + 0.3, 4.8, CW - 9.7, 0.7, { fill: C.warnTint, line: C.warn, color: C.warn, size: 14 });
-  takeawaysRow(s, d.bullets, 5.85, 1.0);
+  const n = c.layers.length, gap = 0.25, w = (CW - gap * (n - 1)) / n, y = 1.9, h = 4.4;
+  c.layers.forEach((k, i) => {
+    const x = MX + i * (w + gap);
+    s.addShape("roundRect", { x, y, w, h, rectRadius: 0.1, fill: { color: C.tint }, line: { color: C.teal, width: 1.25 } });
+    badge(s, i + 1, x + 0.25, y + 0.3, 0.55);
+    txt(s, k[0], { x: x + 0.25, y: y + 1.0, w: w - 0.5, h: 1.4, fontSize: 21, bold: true, color: C.navy });
+    txt(s, k[1], { x: x + 0.25, y: y + 2.5, w: w - 0.5, h: 1.4, fontSize: 17, color: C.text });
+  });
 }
 
 // 5 SEO
 {
   const s = newSlide(4), d = D[4], c = T.s5;
   title(s, d.title);
-  const hdr = c.head.map((t) => ({ text: t, options: { bold: true, color: C.white, fill: { color: C.teal }, fontSize: 14, fontFace: FONT } }));
-  const rows = c.rows.map((r) => r.map((t, j) => ({ text: t, options: { fontSize: 14, fontFace: FONT, color: C.text, bold: j === 1, fill: { color: C.white } } })));
-  s.addTable([hdr, ...rows], { x: MX, y: 1.75, w: CW, colW: [4.2, 3.6, 4.3], rowH: 0.46, border: { type: "solid", color: C.line, pt: 1 }, margin: [0.04, 0.12, 0.04, 0.12], valign: "middle" });
-  const n = c.chain.length, gap = 0.3, w = (CW - gap * (n - 1)) / n, y = 4.5;
-  c.chain.forEach((t, i) => {
-    const x = MX + i * (w + gap);
-    chip(s, t, x, y, w, 0.75, { size: 13, fill: i === 1 ? C.teal : C.tint, color: i === 1 ? C.white : C.navy });
-    if (i < n - 1) arrow(s, x + w + 0.03, y + 0.375, gap - 0.06);
+  const hdr = c.head.map((t) => ({ text: t, options: { bold: true, color: C.white, fill: { color: C.teal }, fontSize: 15, fontFace: FONT } }));
+  const rows = c.rows.map((r) => r.map((t, j) => ({ text: t, options: { fontSize: 15, fontFace: FONT, color: C.text, bold: j === 1, fill: { color: C.white } } })));
+  s.addTable([hdr, ...rows], { x: MX, y: 1.4, w: CW, colW: [4.2, 3.6, 4.3], rowH: 0.42, border: { type: "solid", color: C.line, pt: 1 }, margin: [0.04, 0.12, 0.04, 0.12], valign: "middle" });
+  d.bullets.slice(0, 5).forEach((t, i) => {
+    const y = 3.5 + i * 0.66;
+    badge(s, i + 1, MX, y + 0.04, 0.46);
+    txt(s, t, { x: MX + 0.7, y, w: CW - 0.7, h: 0.55, fontSize: 18, color: C.text, valign: "middle" });
   });
-  takeawaysRow(s, d.bullets, 5.75, 1.0);
 }
 
 // 6 data
@@ -209,82 +209,79 @@ function newSlide(i, master = "CONTENT") {
 {
   const s = newSlide(6), d = D[6], c = T.s7;
   title(s, d.title);
-  fitImage(s, "cicd", MX, 1.5, CW, 1.4);
-  label(s, c.orderTitle, MX, 2.95, 6);
-  const n = c.order.length, gap = 0.3, w = (CW - gap * (n - 1)) / n, y = 3.25;
-  c.order.forEach((t, i) => {
-    const x = MX + i * (w + gap);
-    chip(s, `${i + 1}  ${t}`, x, y, w, 0.5, { size: 13 });
-    if (i < n - 1) arrow(s, x + w + 0.03, y + 0.25, gap - 0.06);
-  });
-  const hdr = c.classHead.map((t) => ({ text: t, options: { bold: true, color: C.white, fill: { color: C.teal }, fontSize: 13, fontFace: FONT } }));
-  const rows = c.classes.map((r, i) => r.map((t, j) => ({ text: t, options: { fontSize: 14, fontFace: FONT, color: j === 2 && i === 3 ? C.warn : C.text, bold: j === 0, fill: { color: i % 2 ? C.grey : C.white } } })));
-  s.addTable([hdr, ...rows], { x: MX, y: 3.95, w: CW, colW: [3.3, 3.0, 3.0, CW - 9.3], rowH: 0.4, border: { type: "solid", color: C.line, pt: 1 }, margin: [0.03, 0.1, 0.03, 0.1], valign: "middle" });
-  takeawaysRow(s, d.bullets, 6.1, 0.75);
+  fitImage(s, "cicd", MX, 1.5, CW, 1.6);
+  s.addShape("roundRect", { x: MX, y: 3.3, w: CW, h: 0.55, rectRadius: 0.08, fill: { color: C.navy }, line: { color: C.navy, width: 0 } });
+  txt(s, c.flagsTitle, { x: MX + 0.3, y: 3.3, w: CW - 0.6, h: 0.55, fontSize: 20, bold: true, color: C.white, valign: "middle" });
+  const hdr = c.classHead.map((t) => ({ text: t, options: { bold: true, color: C.white, fill: { color: C.teal }, fontSize: 14, fontFace: FONT } }));
+  const rows = c.classes.map((r, i) => r.map((t, j) => ({ text: t, options: { fontSize: i === 3 ? 16 : 15, fontFace: FONT, color: i === 3 ? "7A2A06" : C.text, bold: j === 0 || i === 3, fill: { color: i === 3 ? C.warnTint : (i % 2 ? C.grey : C.white) } } })));
+  s.addTable([hdr, ...rows], { x: MX, y: 4.0, w: CW, colW: [3.4, 2.9, 2.6, CW - 8.9], rowH: 0.52, border: { type: "solid", color: C.line, pt: 1 }, margin: [0.03, 0.1, 0.03, 0.1], valign: "middle" });
 }
 
 // 8 demo
 {
   const s = newSlide(7), d = D[7], c = T.s8;
   title(s, d.title);
-  const n = 7, gap = 0.14, w = (CW - gap * (n - 1)) / n, y = 1.75, h = 1.6;
+  const n = 7, gap = 0.14, w = (CW - gap * (n - 1)) / n, y = 1.6, h = 2.2;
   c.steps.forEach((st, i) => {
     const x = MX + i * (w + gap);
     const warn = i >= 1 && i <= 3;
     s.addShape("roundRect", { x, y, w, h, rectRadius: 0.08, fill: { color: warn ? C.warnTint : C.tint }, line: { color: warn ? C.warn : C.teal, width: 1.25 } });
-    badge(s, i + 1, x + 0.12, y + 0.14, 0.4, warn ? C.warn : C.teal);
-    txt(s, st[0], { x: x + 0.12, y: y + 0.6, w: w - 0.24, h: 0.55, fontSize: 14, bold: true, color: warn ? "7A2A06" : C.navy });
-    txt(s, st[1], { x: x + 0.12, y: y + 1.15, w: w - 0.24, h: 0.4, fontSize: 12, color: C.muted });
+    badge(s, i + 1, x + 0.12, y + 0.14, 0.45, warn ? C.warn : C.teal);
+    txt(s, st[0], { x: x + 0.12, y: y + 0.7, w: w - 0.24, h: 0.8, fontSize: 16, bold: true, color: warn ? "7A2A06" : C.navy });
+    txt(s, st[1], { x: x + 0.12, y: y + 1.5, w: w - 0.24, h: 0.6, fontSize: 14, color: C.text });
   });
-  label(s, c.inside, MX, 3.5, 6);
-  fitImage(s, "pipeline", MX, 3.8, CW, 2.0);
-  s.addShape("roundRect", { x: MX, y: 5.95, w: CW, h: 0.75, rectRadius: 0.08, fill: { color: C.warnTint }, line: { color: C.warn, width: 1.5 } });
-  txt(s, c.planB, { x: MX + 0.3, y: 5.95, w: 5.5, h: 0.75, fontSize: 22, bold: true, color: C.warn, valign: "middle" });
-  txt(s, c.planBsub, { x: MX + 6.0, y: 5.95, w: CW - 6.3, h: 0.75, fontSize: 14, color: "7A2A06", valign: "middle", align: "right" });
+  label(s, c.inside, MX, 4.05, 6);
+  fitImage(s, "pipeline", MX, 4.4, CW, 2.5);
 }
 
 // 9 P0 timeline
 {
   const s = newSlide(8), d = D[8], c = T.s9;
   title(s, d.title);
-  const n = 5, gap = 0.12, w = (CW - gap * 4) / 5, y = 1.8, h = 1.9;
+  const gap = 0.12, w = (CW - gap * 4) / 5, y = 1.45, h = 1.7;
   c.segs.forEach((sg, i) => {
     const x = MX + i * (w + gap);
     s.addShape("roundRect", { x, y, w, h, rectRadius: 0.08, fill: { color: i === 2 ? C.warnTint : C.grey }, line: { color: i === 2 ? C.warn : C.line, width: 1.25 } });
-    txt(s, sg[0], { x: x + 0.15, y: y + 0.15, w: w - 0.3, h: 0.5, fontSize: 22, bold: true, color: C.warn });
-    txt(s, sg[1], { x: x + 0.15, y: y + 0.75, w: w - 0.3, h: 1.1, fontSize: 17, color: C.text });
-    chip(s, sg[2], x, y + h + 0.12, w, 0.42, { size: 12, fill: i === 0 ? C.grey : C.navy, line: i === 0 ? C.greyLine : C.navy, color: i === 0 ? C.muted : C.white });
+    txt(s, sg[0], { x: x + 0.15, y: y + 0.12, w: w - 0.3, h: 0.45, fontSize: 22, bold: true, color: C.warn });
+    txt(s, sg[1], { x: x + 0.15, y: y + 0.65, w: w - 0.3, h: 1.0, fontSize: 17, color: C.text });
+    chip(s, sg[2], x, y + h + 0.1, w, 0.4, { size: 12, fill: i === 0 ? C.grey : C.navy, line: i === 0 ? C.greyLine : C.navy, color: i === 0 ? C.muted : C.white });
   });
-  label(s, c.rolesTitle, MX, 4.55, 5);
-  const rg = 0.2, rw = (CW - rg * 3) / 4;
-  c.roles.forEach((t, i) => chip(s, t, MX + i * (rw + rg), 4.85, rw, 0.55, { size: 14 }));
-  takeawaysRow(s, d.bullets, 5.75, 1.0);
+  label(s, c.agentsTitle, MX, 4.0, 8, C.teal);
+  const ag = 0.25, aw = (CW - ag * 2) / 3;
+  c.agents.forEach((a, i) => {
+    const x = MX + i * (aw + ag);
+    s.addShape("roundRect", { x, y: 4.35, w: aw, h: 1.35, rectRadius: 0.08, fill: { color: C.tint }, line: { color: C.teal, width: 1.25 } });
+    txt(s, a[0], { x: x + 0.2, y: 4.45, w: aw - 0.4, h: 0.4, fontSize: 17, bold: true, color: C.navy });
+    txt(s, a[1], { x: x + 0.2, y: 4.9, w: aw - 0.4, h: 0.75, fontSize: 14, color: C.text });
+  });
+  s.addShape("roundRect", { x: MX, y: 5.95, w: CW, h: 0.7, rectRadius: 0.08, fill: { color: C.navy }, line: { color: C.navy, width: 0 } });
+  txt(s, c.gate, { x: MX + 0.3, y: 5.95, w: CW - 0.6, h: 0.7, fontSize: 22, bold: true, color: C.white, valign: "middle", align: "center" });
 }
 
 // 10 team
 {
   const s = newSlide(9), d = D[9], c = T.s10;
   title(s, d.title);
-  const gap = 0.3, w = (CW - gap * 2) / 3, y = 1.55, h = 3.7;
+  const gap = 0.3, w = (CW - gap * 2) / 3, y = 1.4, h = 3.95;
   c.cols.forEach((k, i) => {
     const x = MX + i * (w + gap);
     s.addShape("roundRect", { x, y, w, h, rectRadius: 0.1, fill: { color: C.grey }, line: { color: C.line, width: 1 } });
     s.addShape("roundRect", { x, y, w, h: 0.5, rectRadius: 0.1, fill: { color: C.teal }, line: { color: C.teal, width: 0 } });
-    txt(s, k.who, { x: x + 0.25, y, w: w - 0.5, h: 0.5, fontSize: 19, bold: true, color: C.white, valign: "middle" });
+    txt(s, k.who, { x: x + 0.25, y, w: w - 0.5, h: 0.5, fontSize: 20, bold: true, color: C.white, valign: "middle" });
     label(s, c.ownsLbl, x + 0.25, y + 0.58, w - 0.5, C.teal);
-    txt(s, k.owns.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < k.owns.length - 1 } })), { x: x + 0.25, y: y + 0.85, w: w - 0.5, h: 1.2, fontSize: 12, paraSpaceAfter: 1 });
-    label(s, c.testsLbl, x + 0.25, y + 2.1, w - 0.5, C.warn);
-    txt(s, k.tests, { x: x + 0.25, y: y + 2.38, w: w - 0.5, h: 0.85, fontSize: 12, color: C.text });
-    txt(s, c.decLbl + " - " + k.decides, { x: x + 0.25, y: y + 3.25, w: w - 0.5, h: 0.4, fontSize: 11, color: C.muted });
+    txt(s, k.owns.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < k.owns.length - 1 } })), { x: x + 0.25, y: y + 0.88, w: w - 0.5, h: 1.3, fontSize: 13, paraSpaceAfter: 1 });
+    label(s, c.testsLbl, x + 0.25, y + 2.15, w - 0.5, C.warn);
+    txt(s, k.tests, { x: x + 0.25, y: y + 2.43, w: w - 0.5, h: 0.95, fontSize: 12.5, color: C.text });
+    txt(s, c.decLbl + " - " + k.decides, { x: x + 0.25, y: y + 3.45, w: w - 0.5, h: 0.45, fontSize: 12, color: C.muted });
   });
-  txt(s, c.allTests, { x: MX, y: 5.35, w: CW, h: 0.3, fontSize: 13, bold: true, color: C.navy });
-  label(s, c.pairTitle, MX, 5.72, 6, C.warn);
+  txt(s, c.allTests, { x: MX, y: 5.47, w: CW, h: 0.3, fontSize: 14, bold: true, color: C.navy });
+  label(s, c.pairTitle, MX, 5.8, 6, C.warn);
   const pg = 0.2, pw = (CW - pg * 3) / 4;
   c.pairs.forEach((p, i) => {
     const x = MX + i * (pw + pg);
-    s.addShape("roundRect", { x, y: 6.0, w: pw, h: 0.85, rectRadius: 0.08, fill: { color: C.amberTint }, line: { color: C.amber, width: 1 } });
-    txt(s, p[0], { x: x + 0.15, y: 6.04, w: pw - 0.3, h: 0.5, fontSize: 13, bold: true, color: "5C3D06" });
-    txt(s, p[1], { x: x + 0.15, y: 6.52, w: pw - 0.3, h: 0.28, fontSize: 12, color: "5C3D06" });
+    s.addShape("roundRect", { x, y: 6.07, w: pw, h: 0.85, rectRadius: 0.08, fill: { color: C.amberTint }, line: { color: C.amber, width: 1 } });
+    txt(s, p[0], { x: x + 0.15, y: 6.1, w: pw - 0.3, h: 0.5, fontSize: 13, bold: true, color: "5C3D06" });
+    txt(s, p[1], { x: x + 0.15, y: 6.6, w: pw - 0.3, h: 0.28, fontSize: 12, color: "5C3D06" });
   });
 }
 
@@ -330,20 +327,20 @@ function newSlide(i, master = "CONTENT") {
   let x = MX;
   c.phases.forEach((p, i) => {
     const w = unit * p[2];
-    s.addShape("roundRect", { x: x + 0.03, y: 1.8, w: w - 0.06, h: 0.95, rectRadius: 0.08, fill: { color: i === 2 ? C.navy : C.teal }, line: { color: C.white, width: 1 } });
-    txt(s, p[0], { x: x + 0.12, y: 1.85, w: w - 0.2, h: 0.5, fontSize: 13, bold: true, color: C.white, valign: "middle" });
-    txt(s, p[1], { x: x + 0.15, y: 2.35, w: w - 0.3, h: 0.35, fontSize: 13, color: "CFE3EA" });
-    txt(s, p[3], { x: x + 0.1, y: 2.9, w: w - 0.2, h: 1.0, fontSize: 13, color: C.text });
+    s.addShape("roundRect", { x: x + 0.03, y: 1.4, w: w - 0.06, h: 0.95, rectRadius: 0.08, fill: { color: i === 2 ? C.navy : C.teal }, line: { color: C.white, width: 1 } });
+    txt(s, p[0], { x: x + 0.12, y: 1.43, w: w - 0.2, h: 0.55, fontSize: 14, bold: true, color: C.white, valign: "middle" });
+    txt(s, p[1], { x: x + 0.15, y: 1.98, w: w - 0.3, h: 0.3, fontSize: 13, color: "CFE3EA" });
+    txt(s, p[3], { x: x + 0.1, y: 2.5, w: w - 0.2, h: 1.1, fontSize: 14, color: C.text });
     x += w;
   });
-  label(s, c.decTitle, MX, 4.2, 8, C.teal);
-  const n = 5, g = 0.2, w = (CW - g * 4) / 5;
+  label(s, c.decTitle, MX, 3.6, 8, C.teal);
+  const g = 0.2, w = (CW - g * 4) / 5;
   c.decs.forEach((k, i) => {
     const xx = MX + i * (w + g);
-    s.addShape("roundRect", { x: xx, y: 4.55, w, h: 2.15, rectRadius: 0.1, fill: { color: C.grey }, line: { color: C.line, width: 1 } });
-    badge(s, i + 1, xx + 0.18, 4.7, 0.45, C.teal);
-    txt(s, k[0], { x: xx + 0.18, y: 5.3, w: w - 0.36, h: 0.85, fontSize: 15, bold: true, color: C.navy });
-    txt(s, k[1], { x: xx + 0.18, y: 6.2, w: w - 0.36, h: 0.4, fontSize: 13, color: C.teal, bold: true });
+    s.addShape("roundRect", { x: xx, y: 3.95, w, h: 2.9, rectRadius: 0.1, fill: { color: C.grey }, line: { color: C.line, width: 1 } });
+    badge(s, i + 1, xx + 0.18, 4.08, 0.45, C.teal);
+    txt(s, k[0], { x: xx + 0.18, y: 4.68, w: w - 0.36, h: 0.75, fontSize: 15, bold: true, color: C.navy });
+    txt(s, k[1], { x: xx + 0.18, y: 5.45, w: w - 0.36, h: 1.35, fontSize: 15, color: C.text });
   });
 }
 

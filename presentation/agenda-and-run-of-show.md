@@ -9,15 +9,15 @@ Presented by Johan Méndez. The format is 30 minutes of presentation, then 30 mi
 | 00:00 | 1. Modernizar sin detener la operación | 1 | Agenda, announce the demo at about minute 17 | All |
 | 01:00 | 2. Un problema de negocio, con velocidad, posicionamiento y leads en juego | 2 | Name the SLO figures as proposals | Direction, Marketing |
 | 03:00 | 3. Una arquitectura pequeña y desacoplada, con una frontera clara con el proveedor | 2.5 | Say "CMS down does not take the site down" | Technical, Direction |
-| 05:30 | 4. Migramos ruta por ruta y cada paso tiene reversa | 2.5 | Say "zero downtime is a property of the mechanism" | Technical, Direction |
-| 08:00 | 5. Protegemos el SEO con un inventario, redirecciones probadas y el mismo URL siempre que sea posible | 2.5 | Name tag owners (Marketing, Data, Media) explicitly | Marketing, Data, Analytics, Media |
+| 05:30 | 4. Sin detener la operación, en cinco capas | 2.5 | Say "zero downtime is a property of the mechanism" | Technical, Direction |
+| 08:00 | 5. Protegemos el SEO en cada migración | 2.5 | Name tag owners (Marketing, Data, Media) explicitly | Marketing, Data, Analytics, Media |
 | 10:30 | 6. Dos bases con dueños distintos, el contenido en Directus y los leads con transacción y cola | 2.5 | Last sentence sets up the demo | Data, Technical |
-| 13:00 | 7. Entregamos al proveedor un paquete con evidencia, ensayado y reversible | 3 | End on "let me show it working" | Technical |
-| 16:00 | 8. En vivo, un lead sobrevive a la caída del CRM y mostramos el paquete de entrega | 4 | See demo cues below | All |
-| 20:00 | 9. En los primeros 60 minutos de un P0 mandan los roles, la cadencia y el retroceso del borde | 3.5 | Say the WAF limit out loud | Direction, Marketing, Technical |
-| 23:30 | 10. Con un Mid y un Junior repartimos resultados, no tickets, y emparejamos lo riesgoso | 2 | Mention pairing is bounded | Direction |
+| 13:00 | 7. Entregamos un paquete ensayado y reversible | 3 | End on "let me show it working" | Technical |
+| 16:00 | 8. En vivo, un lead sobrevive a la caída del CRM | 4 | See demo cues below | All |
+| 20:00 | 9. Los primeros 60 minutos de un P0 | 3.5 | Say the WAF limit out loud | Direction, Marketing, Technical |
+| 23:30 | 10. Cada persona es dueña de un resultado | 2 | Mention pairing is bounded | Direction |
 | 25:30 | 11. Los agentes de IA aconsejan y redactan; las puertas deterministas y las personas deciden | 2 | "AI never touches production" | All |
-| 27:30 | 12. En 12 semanas la primera rebanada queda en producción, si decidimos cinco cosas ahora | 1.5 | Read the five decisions, then stop | Direction |
+| 27:30 | 12. En 12 semanas, la primera migración en producción | 1.5 | Read the five success measures, then stop | Direction |
 | 29:00 | Buffer | 1 | Absorbs overrun, otherwise start Q&A early | |
 | 30:00 | Q&A | 30 | Use the bridge phrases in the private Q&A prep | All |
 
@@ -42,14 +42,14 @@ Safe shortcut if time is short, skip step 4's tree walk and show only `release.j
 
 1. Decide within 10 seconds. A failed command is not debugged live.
 2. Say once. "Let me switch to the recorded output so we keep our time." No apologies, no explanation of the cause.
-3. Switch to the pre-recorded output in `docs/60-specs/demo-runbook.md` once it exists (captured terminal output and screenshots of each of the four steps). Until that file exists, use the screenshots kept on the slide 8 fallback sheet.
+3. If the live demo fails, show the recorded output from `docs/60-specs/demo-runbook.md` once it exists (captured terminal output and screenshots of each of the four steps). Until that file exists, use the screenshots kept on the slide 8 fallback sheet.
 4. Narrate the same four steps from the captured output; the speaker notes of slide 8 work unchanged.
 5. If even the fallback fails, narrate from slide 6 (the leads diagram and the states) and promise the walkthrough during Q&A.
 6. After the session, record the cause in the incident log of the demo runbook.
 
 ## If time overruns
 
-Compress in this order, never touching slide 8 (demo), slide 9 (P0) or slide 12 (decisions),
+Compress in this order, never touching slide 8 (demo), slide 9 (P0) or slide 12 (success measures),
 
 | Overrun | Action |
 |---|---|
